@@ -1,0 +1,204 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, BookOpen, Bot, CheckCircle2, Circle, NotebookPen, Puzzle, Trash2 } from "lucide-react";
+import { createClient, getViewer, type Profile } from "@/lib/supabase/server";
+import { Card } from "@/components/ui";
+import { Avatar } from "@/components/shell/Sidebar";
+import { AssignForm } from "../AssignForm";
+import { deleteAssignment } from "../actions";
+
+export const metadata: Metadata = { title: "Student" };
+
+type Rating = { r: number; rd: number; games: number };
+type PuzzleStats = { solved: number; failed: number; bestStreak: number; themes: Record<string, { s: number; f: number }> };
+type Assignment = {
+  id: string;
+  kind: "puzzles" | "opening" | "bot" | "note";
+  title: string;
+  due_date: string | null;
+  completed_at: string | null;
+  created_at: string;
+  payload: Record<string, unknown>;
+};
+
+const KIND_ICON = {
+  puzzles: <Puzzle size={15} />,
+  opening: <BookOpen size={15} />,
+  bot: <Bot size={15} />,
+  note: <NotebookPen size={15} />,
+};
+
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+async function StudentDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const viewer = await getViewer();
+  if (!viewer) redirect(`/login?next=/students/${id}`);
+  if (viewer.profile.role !== "coach") redirect("/");
+
+  const supabase = await createClient();
+  const { data: student } = await supabase.from("profiles").select("*").eq("id", id).eq("coach_id", viewer.profile.id).maybeSingle();
+  if (!student) notFound();
+  const s = student as Profile;
+
+  const [{ data: dataRows }, { data: games }, { data: assignments }, { data: xpRows }] = await Promise.all([
+    supabase.from("user_data").select("key, value, updated_at").eq("user_id", id).in("key", ["ratings", "puzzleStats", "repertoires"]),
+    supabase.from("games").select("id, opponent, color, result, accuracy, rating_after, created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(15),
+    supabase.from("assignments").select("*").eq("student_id", id).order("created_at", { ascending: false }).limit(40),
+    supabase.from("league_scores").select("week, xp").eq("user_id", id).order("week", { ascending: false }).limit(8),
+  ]);
+
+  const byKey = Object.fromEntries((dataRows ?? []).map((r) => [r.key, r]));
+  const ratings = byKey.ratings?.value as { bots?: Rating; puzzles?: Rating } | undefined;
+  const puzzleStats = byKey.puzzleStats?.value as PuzzleStats | undefined;
+  const repertoires = (byKey.repertoires?.value as { name: string; lines: unknown[] }[] | undefined) ?? [];
+  const lastActive = (dataRows ?? []).map((r) => r.updated_at as string).sort().at(-1);
+
+  const weakThemes = Object.entries(puzzleStats?.themes ?? {})
+    .filter(([, v]) => v.s + v.f >= 3)
+    .map(([k, v]) => ({ theme: k, rate: v.s / (v.s + v.f), n: v.s + v.f }))
+    .sort((a, b) => a.rate - b.rate)
+    .slice(0, 5);
+
+  const list = (assignments ?? []) as Assignment[];
+  const open = list.filter((a) => !a.completed_at);
+  const done = list.filter((a) => a.completed_at);
+
+  return (
+    <div className="mx-auto max-w-6xl p-5 md:p-10">
+      <Link href="/students" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
+        <ArrowLeft size={15} /> Students
+      </Link>
+      <div className="mb-8 flex items-center gap-4">
+        <Avatar name={s.display_name} size={52} />
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{s.display_name}</h1>
+          <p className="text-sm text-muted">
+            Joined {fmtDate(s.created_at)}
+            {lastActive ? ` · active ${fmtDate(lastActive)}` : ""}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Bot rating" value={ratings?.bots ? Math.round(ratings.bots.r) : "—"} sub={ratings?.bots ? `${ratings.bots.games} games` : "No games yet"} />
+        <StatCard
+          label="Puzzle rating"
+          value={ratings?.puzzles ? Math.round(ratings.puzzles.r) : "—"}
+          sub={puzzleStats ? `${puzzleStats.solved} solved · ${puzzleStats.failed} failed` : "No puzzles yet"}
+        />
+        <StatCard label="XP this week" value={xpRows?.[0]?.xp ?? 0} sub={xpRows?.length ? `${xpRows.reduce((a, r) => a + r.xp, 0)} over ${xpRows.length} weeks` : "—"} />
+        <StatCard label="Repertoire" value={repertoires.reduce((a, r) => a + r.lines.length, 0)} sub={`${repertoires.length} repertoires`} />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
+        <div className="space-y-6">
+          <Card>
+            <h2 className="border-b border-line px-5 py-4 font-semibold">Assignments</h2>
+            {list.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-faint">Nothing assigned yet.</p>
+            ) : (
+              <div className="divide-y divide-line">
+                {[...open, ...done].map((a) => (
+                  <div key={a.id} className="group flex items-center gap-3 px-5 py-3">
+                    {a.completed_at ? <CheckCircle2 size={17} className="shrink-0 text-success" /> : <Circle size={17} className="shrink-0 text-faint" />}
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-surface-2 text-muted">{KIND_ICON[a.kind]}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-sm ${a.completed_at ? "text-muted line-through" : "font-medium"}`}>{a.title}</span>
+                      <span className="text-xs text-faint">
+                        {a.completed_at
+                          ? `Done ${fmtDate(a.completed_at)}${typeof a.payload.score === "number" ? ` · ${a.payload.score}/${(a.payload.ids as string[] | undefined)?.length ?? "?"} solved` : ""}`
+                          : a.due_date
+                            ? `Due ${fmtDate(a.due_date)}`
+                            : `Assigned ${fmtDate(a.created_at)}`}
+                      </span>
+                    </span>
+                    <form action={deleteAssignment}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <button className="grid h-8 w-8 place-items-center rounded-md text-faint opacity-0 transition-opacity hover:text-danger group-hover:opacity-100" aria-label="Delete assignment">
+                        <Trash2 size={14} />
+                      </button>
+                    </form>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="border-b border-line px-5 py-4 font-semibold">Recent games</h2>
+            {!games?.length ? (
+              <p className="px-5 py-8 text-center text-sm text-faint">No games synced yet.</p>
+            ) : (
+              <div className="divide-y divide-line">
+                {games.map((g) => (
+                  <Link key={g.id} href={`/review?game=${g.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
+                    <span
+                      className={`grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${
+                        g.result === "win" ? "bg-success/15 text-success" : g.result === "loss" ? "bg-danger/15 text-danger" : "bg-surface-3 text-muted"
+                      }`}
+                    >
+                      {g.result === "win" ? "W" : g.result === "loss" ? "L" : "D"}
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm">
+                      vs {g.opponent} <span className="text-faint">· as {g.color === "w" ? "White" : "Black"}</span>
+                    </span>
+                    {g.accuracy != null && <span className="text-sm font-semibold tabular text-accent">{Math.round(g.accuracy)}%</span>}
+                    <span className="w-14 text-right text-xs text-faint">{fmtDate(g.created_at)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="p-5">
+            <h2 className="mb-4 font-semibold">New assignment</h2>
+            <AssignForm students={[]} fixedStudent={s.id} />
+          </Card>
+          {weakThemes.length > 0 && (
+            <Card className="p-5">
+              <h2 className="font-semibold">Weakest puzzle themes</h2>
+              <div className="mt-3 space-y-2.5">
+                {weakThemes.map((t) => (
+                  <div key={t.theme}>
+                    <div className="flex justify-between text-xs">
+                      <span>{t.theme.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}</span>
+                      <span className="text-muted tabular">
+                        {Math.round(t.rate * 100)}% of {t.n}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${t.rate * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value, sub }: { label: string; value: React.ReactNode; sub: string }) {
+  return (
+    <Card className="p-5">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular">{value}</p>
+      <p className="mt-0.5 text-xs text-faint">{sub}</p>
+    </Card>
+  );
+}
+
+export default function StudentPage(props: PageProps<"/students/[id]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto h-64 max-w-6xl animate-pulse p-5 md:p-10"><div className="h-full rounded-xl bg-surface" /></div>}>
+      <StudentDetail params={props.params} />
+    </Suspense>
+  );
+}

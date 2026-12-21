@@ -6,12 +6,22 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node scripts/copy-engine.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "chess.js": "^1.4.0",
+    "docx": "^9.18.0",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-chessboard": "^5.12.4",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "stockfish": "^19.0.2"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

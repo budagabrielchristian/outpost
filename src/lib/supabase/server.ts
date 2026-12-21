@@ -1,0 +1,53 @@
+import "server-only";
+
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "./config";
+
+export async function createClient() {
+  const cookieStore = await cookies();
+  return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Called from a Server Component: cookies are read-only there.
+          // The proxy refreshes the session, so this is safe to ignore.
+        }
+      },
+    },
+  });
+}
+
+export type Profile = {
+  id: string;
+  display_name: string;
+  role: "student" | "coach";
+  coach_id: string | null;
+  invite_code: string | null;
+  rating: number;
+  created_at: string;
+};
+
+export type Viewer = {
+  email: string;
+  profile: Profile;
+} | null;
+
+/** The signed-in user and their profile, or null for guests. Cached per request. */
+export const getViewer = cache(async (): Promise<Viewer> => {
+  if (!isSupabaseConfigured) return null;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  if (!profile) return null;
+  return { email: user.email ?? "", profile: profile as Profile };
+});

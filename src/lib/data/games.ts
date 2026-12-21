@@ -1,0 +1,73 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useSession } from "./session";
+import { readLocal, writeLocal } from "./synced";
+import type { ReviewSummary } from "@/lib/engine/review";
+
+export type SavedGame = {
+  id: string;
+  opponent: string; // bot id or player name
+  opponentName: string;
+  opponentRating: number;
+  color: "w" | "b";
+  result: "win" | "loss" | "draw";
+  reason: string;
+  pgn: string;
+  ratingAfter?: number;
+  ratingDelta?: number;
+  createdAt: string;
+  review?: ReviewSummary;
+};
+
+const KEY = "games";
+const MAX = 100;
+
+function owner(userId: string | null | undefined) {
+  return userId ?? "guest";
+}
+
+export function listLocalGames(userId: string | null | undefined): SavedGame[] {
+  return readLocal<SavedGame[]>(owner(userId), KEY)?.v ?? [];
+}
+
+export function useGames() {
+  const { supabase, userId } = useSession();
+  const [games, setGames] = useState<SavedGame[]>([]);
+
+  useEffect(() => {
+    if (userId === undefined) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read from storage once the session is known
+    setGames(listLocalGames(userId));
+  }, [userId]);
+
+  const save = useCallback(
+    (game: SavedGame) => {
+      const list = [game, ...listLocalGames(userId).filter((g) => g.id !== game.id)].slice(0, MAX);
+      writeLocal(owner(userId), KEY, list);
+      setGames(list);
+      if (supabase && userId) {
+        void supabase.from("games").upsert({
+          id: game.id,
+          user_id: userId,
+          opponent: game.opponentName,
+          color: game.color,
+          result: game.result,
+          pgn: game.pgn,
+          rating_after: game.ratingAfter != null ? Math.round(game.ratingAfter) : null,
+          accuracy: game.review ? (game.color === "w" ? game.review.accuracy.w : game.review.accuracy.b) : null,
+          review: game.review ?? null,
+        });
+      }
+    },
+    [supabase, userId],
+  );
+
+  const get = useCallback((id: string) => listLocalGames(userId).find((g) => g.id === id) ?? null, [userId]);
+
+  return { games, save, get };
+}
+
+export function newGameId() {
+  return crypto.randomUUID();
+}
