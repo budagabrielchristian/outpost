@@ -70,6 +70,31 @@ function isSacrifice(after: Chess, to: Square, mover: "w" | "b", captured?: stri
   return cheapest < value || !defended;
 }
 
+function legalUci(fen: string, uci: string) {
+  try {
+    new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || "q" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A saved review belongs to this game: one entry per position, and every best move legal where it was found. */
+export function reviewFits(review: ReviewSummary, startFen: string, sans: string[]) {
+  if (review.evals.length !== sans.length + 1 || review.classes.length !== sans.length || review.best.length !== sans.length + 1) return false;
+  try {
+    const chess = new Chess(startFen);
+    for (let i = 0; i <= sans.length; i++) {
+      const b = review.best[i];
+      if (b && !legalUci(chess.fen(), b)) return false;
+      if (i < sans.length) chess.move(sans[i]);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function reviewGame(
   startFen: string,
   sans: string[],
@@ -105,7 +130,13 @@ export async function reviewGame(
       best.push(null);
       bestSan.push(null);
     } else {
-      const { bestmove, lines } = await engine.search(fens[i], { depth, movetime });
+      let { bestmove, lines } = await engine.search(fens[i], { depth, movetime });
+      // An answer that isn't legal here belongs to another position: ask again.
+      if (bestmove && !legalUci(fens[i], bestmove)) ({ bestmove, lines } = await engine.search(fens[i], { depth, movetime }));
+      if (bestmove && !legalUci(fens[i], bestmove)) {
+        bestmove = null;
+        lines = [];
+      }
       evals.push(lines[0] ? lineScore(lines[0]) : 0);
       best.push(bestmove);
       let san: string | null = null;

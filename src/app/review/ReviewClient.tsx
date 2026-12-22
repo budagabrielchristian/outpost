@@ -30,7 +30,7 @@ import { ClassIcon, EvalBar, EvalGraph } from "@/components/review/EvalViz";
 import { Markdown } from "@/components/Markdown";
 import { Button, Card, PageHeader, buttonClass } from "@/components/ui";
 import { toPlayed, useGame, type PlayedMove } from "@/lib/chess/useGame";
-import { CLASS_META, CLASS_ORDER, classCounts, estimateRatings, reviewGame, type ReviewSummary } from "@/lib/engine/review";
+import { CLASS_META, CLASS_ORDER, classCounts, estimateRatings, reviewFits, reviewGame, type ReviewSummary } from "@/lib/engine/review";
 import { formatScore, lineScore } from "@/lib/engine/engine";
 import { playSound } from "@/lib/sounds";
 import { OnlineGames } from "@/components/online/OnlineGames";
@@ -131,7 +131,7 @@ export function ReviewClient() {
     loadPgn(loaded.pgn);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- new game loaded
     setFlipped(loaded.player === "b");
-    setReview(loaded.review ?? null);
+    setReview(loaded.review && savedReviewFits(loaded.review, loaded.pgn) ? loaded.review : null);
     setCoach({ loading: false });
     setVari(null);
   }, [loaded, loadPgn]);
@@ -785,4 +785,16 @@ function PgnButtons({ pgn }: { pgn: string }) {
       </button>
     </>
   );
+}
+
+/** Older reviews could be shifted by a move (an engine answer taken for the wrong position): run those again. */
+function savedReviewFits(review: ReviewSummary, pgn: string) {
+  try {
+    const c = new Chess();
+    c.loadPgn(pgn);
+    const startFen = c.getHeaders().FEN || new Chess().fen();
+    return reviewFits(review, startFen, c.history());
+  } catch {
+    return false;
+  }
 }

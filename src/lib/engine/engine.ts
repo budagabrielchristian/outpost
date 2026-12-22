@@ -40,6 +40,10 @@ export class Engine {
   private listeners = new Set<(line: string) => void>();
   private queue: Job[] = [];
   private running: Job | null = null;
+  /** False until the engine confirms (readyok) it has finished everything sent before this job. */
+  private synced = true;
+  /** The running job was cancelled before its search began. */
+  private dropRunning = false;
   private lines = new Map<number, EngineLine>();
   private whiteToMove = true;
 
@@ -79,7 +83,8 @@ export class Engine {
   cancelAll() {
     for (const job of this.queue) job.resolve({ bestmove: null, lines: [] });
     this.queue = [];
-    if (this.running) this.send("stop");
+    if (this.running && !this.synced) this.dropRunning = true;
+    else if (this.running) this.send("stop");
   }
 
   private async pump() {
@@ -95,6 +100,15 @@ export class Engine {
     if (limit) this.send(`setoption name UCI_Elo value ${Math.round(Math.min(3190, Math.max(1320, opts.elo!)))}`);
     this.send(`setoption name Skill Level value ${opts.skill ?? 20}`);
     this.send(`setoption name MultiPV value ${opts.multipv ?? 1}`);
+    // A stopped search can still be printing its answer. Wait for readyok first, so that answer
+    // is never taken as this position's (it would shift every result by one move).
+    this.synced = false;
+    this.dropRunning = false;
+    this.send("isready");
+  }
+
+  private go(job: Job) {
+    const { opts } = job;
     this.send(`position fen ${job.fen}`);
     const go = opts.depth ? `go depth ${opts.depth}` : `go movetime ${opts.movetime ?? 1000}`;
     this.send(opts.depth && opts.movetime ? `go depth ${opts.depth} movetime ${opts.movetime}` : go);
@@ -103,6 +117,18 @@ export class Engine {
   private handle(line: string) {
     const job = this.running;
     if (!job) return;
+    if (!this.synced) {
+      // Anything before readyok belongs to an earlier search.
+      if (line === "readyok") {
+        this.synced = true;
+        if (this.dropRunning) {
+          this.running = null;
+          job.resolve({ bestmove: null, lines: [] });
+          void this.pump();
+        } else this.go(job);
+      }
+      return;
+    }
     if (line.startsWith("info") && line.includes(" pv ")) {
       const parsed = parseInfo(line, this.whiteToMove);
       if (parsed) {
