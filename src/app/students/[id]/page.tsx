@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BookOpen, Bot, CheckCircle2, ChevronRight, Circle, GraduationCap, NotebookPen, Puzzle, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Bot, CheckCircle2, ChevronRight, Circle, Download, GraduationCap, NotebookPen, Puzzle, Sparkles, Trash2 } from "lucide-react";
 import { createClient, getViewer, type Profile } from "@/lib/supabase/server";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/shell/Sidebar";
@@ -179,7 +179,19 @@ async function StudentDetail({ params, searchParams }: { params: Promise<{ id: s
           </Card>
 
           <Card>
-            <h2 className="border-b border-line px-5 py-4 font-semibold">Recent games</h2>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+              <h2 className="font-semibold">Recent games</h2>
+              {!!games?.length && (
+                <a
+                  href={`/api/games/export?user=${s.id}`}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                  title="Download every game as one PGN file"
+                >
+                  <Download size={13} /> Download all (PGN)
+                </a>
+              )}
+            </div>
             {!games?.length ? (
               <p className="px-5 py-8 text-center text-sm text-faint">No games synced yet.</p>
             ) : (

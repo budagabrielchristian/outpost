@@ -7,11 +7,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { Chess, type Square } from "chess.js";
 import {
   ArrowLeft,
+  Check,
   ChevronFirst,
   ChevronLast,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Cpu,
+  Download,
   FileDown,
   GitBranch,
   GraduationCap,
@@ -37,6 +40,7 @@ import { useSession, useIsGuest } from "@/lib/data/session";
 import { useAddXp, XP } from "@/lib/data/progress";
 import { useSettings } from "@/lib/settings";
 import { exportReviewDocx } from "@/lib/export-docx";
+import { downloadPgn, joinPgns, pgnFileName } from "@/lib/pgn-export";
 
 /** A line the player tries out from a position in the game. */
 type Variation = {
@@ -463,6 +467,7 @@ export function ReviewClient() {
             >
               <Microscope size={16} />
             </Link>
+            {loaded && <PgnButtons pgn={loaded.pgn} />}
             <button
               onClick={() => setFlipped((f) => !f)}
               className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-text"
@@ -702,7 +707,18 @@ function Picker({ games, onImport }: { games: SavedGame[]; onImport: (pgn: strin
         </Card>
 
         <Card className="flex flex-col p-5">
-          <h2 className="font-semibold">Your recent games</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold">Your recent games</h2>
+            {games.length > 0 && (
+              <button
+                onClick={() => downloadPgn(`outpost-games-${new Date().toISOString().slice(0, 10)}.pgn`, joinPgns(games.map((g) => g.pgn)))}
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                title="Download every game as one PGN file"
+              >
+                <Download size={13} /> Download all
+              </button>
+            )}
+          </div>
           {games.length === 0 ? (
             <div className="grid flex-1 place-items-center py-8 text-center text-sm text-faint">
               <div className="flex flex-col items-center">
@@ -743,5 +759,30 @@ function Picker({ games, onImport }: { games: SavedGame[]; onImport: (pgn: strin
         <OnlineGames className="md:col-span-2" onPick={(g) => onImport(g.pgn, g.color)} />
       </div>
     </div>
+  );
+}
+
+/** Download or copy the game as a PGN file. */
+function PgnButtons({ pgn }: { pgn: string }) {
+  const [copied, setCopied] = useState(false);
+  const icon = "grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text";
+  return (
+    <>
+      <button onClick={() => downloadPgn(pgnFileName(pgn), pgn)} className={icon} title="Download PGN" aria-label="Download PGN">
+        <Download size={16} />
+      </button>
+      <button
+        onClick={async () => {
+          await navigator.clipboard.writeText(pgn.trim());
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+        className={icon}
+        title="Copy PGN"
+        aria-label="Copy PGN"
+      >
+        {copied ? <Check size={16} className="text-success" /> : <Copy size={16} />}
+      </button>
+    </>
   );
 }
