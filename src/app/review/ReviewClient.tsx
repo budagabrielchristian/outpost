@@ -40,7 +40,7 @@ import { useSession, useIsGuest } from "@/lib/data/session";
 import { useAddXp, XP } from "@/lib/data/progress";
 import { useSettings } from "@/lib/settings";
 import { exportReviewDocx } from "@/lib/export-docx";
-import { downloadPgn, joinPgns, pgnFileName } from "@/lib/pgn-export";
+import { cleanPgn, downloadPgn, joinPgns, pgnFileName } from "@/lib/pgn-export";
 
 /** A line the player tries out from a position in the game. */
 type Variation = {
@@ -768,12 +768,12 @@ function PgnButtons({ pgn }: { pgn: string }) {
   const icon = "grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text";
   return (
     <>
-      <button onClick={() => downloadPgn(pgnFileName(pgn), pgn)} className={icon} title="Download PGN" aria-label="Download PGN">
+      <button onClick={() => downloadPgn(pgnFileName(pgn), cleanPgn(pgn))} className={icon} title="Download PGN" aria-label="Download PGN">
         <Download size={16} />
       </button>
       <button
         onClick={async () => {
-          await navigator.clipboard.writeText(pgn.trim());
+          await navigator.clipboard.writeText(cleanPgn(pgn));
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}

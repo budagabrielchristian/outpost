@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  BarChart3,
   ChevronRight,
   Menu,
   X,
@@ -41,7 +42,7 @@ const MORE: NavItem[] = [
 ];
 
 type Props = {
-  viewer: { name: string; role: "student" | "coach"; avatar?: string | null } | null;
+  viewer: { name: string; role: "student" | "coach"; avatar?: string | null; admin?: boolean } | null;
   authEnabled: boolean;
 };
 
@@ -58,6 +59,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
   const items: NavItem[] = [...MAIN];
   if (viewer?.role === "coach") items.push({ href: "/students", label: "Students", icon: Users });
   if (viewer) items.push({ href: "/lessons", label: "Lessons", icon: GraduationCap });
+  if (viewer?.admin) items.push({ href: "/admin", label: "Admin", icon: BarChart3 });
 
   return (
     <>

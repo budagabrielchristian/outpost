@@ -1,3 +1,5 @@
+import { Chess } from "chess.js";
+
 /** Read a PGN tag, e.g. tag(pgn, "White"). */
 function tag(pgn: string, name: string) {
   return pgn.match(new RegExp(`\\[${name} "([^"]*)"\\]`))?.[1] ?? "";
@@ -19,9 +21,30 @@ export function pgnFileName(pgn: string) {
   return `${name || "outpost-game"}.pgn`;
 }
 
+/** Tags worth keeping; the rest (clocks, links, time zones, site extras) is noise. */
+const KEEP = ["Event", "Site", "Date", "Round", "White", "Black", "Result", "WhiteElo", "BlackElo", "TimeControl", "Termination", "ECO", "Opening", "SetUp", "FEN"];
+
+/** The game without clock comments, other comments or extra tags. Unreadable PGNs come back as they were. */
+export function cleanPgn(pgn: string) {
+  try {
+    const src = new Chess();
+    src.loadPgn(pgn);
+    const headers = src.getHeaders();
+    const out = new Chess(headers.FEN || undefined);
+    for (const m of src.history()) out.move(m);
+    for (const key of KEEP) {
+      const v = headers[key];
+      if (v && v !== "?" && v !== "-" && v !== "????.??.??") out.setHeader(key, v);
+    }
+    return out.pgn({ maxWidth: 80 });
+  } catch {
+    return pgn.trim();
+  }
+}
+
 /** Several games in one file: PGN keeps them apart with a blank line. */
 export function joinPgns(pgns: string[]) {
-  return pgns.map((p) => p.trim()).filter(Boolean).join("\n\n") + "\n";
+  return pgns.map((p) => cleanPgn(p)).filter(Boolean).join("\n\n") + "\n";
 }
 
 export function downloadPgn(fileName: string, pgn: string) {

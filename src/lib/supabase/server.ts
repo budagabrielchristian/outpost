@@ -41,6 +41,8 @@ export type Profile = {
 export type Viewer = {
   email: string;
   profile: Profile;
+  /** Can open /admin (listed in private.admins). */
+  admin: boolean;
 } | null;
 
 /** The signed-in user and their profile, or null for guests. Cached per request. */
@@ -53,7 +55,10 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  const [{ data: profile }, { data: admin }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.rpc("am_i_admin"),
+  ]);
   if (!profile) return null;
-  return { email: user.email ?? "", profile: profile as Profile };
+  return { email: user.email ?? "", profile: profile as Profile, admin: admin === true };
 });
