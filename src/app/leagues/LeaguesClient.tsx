@@ -74,7 +74,7 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 =
 function League() {
   const { profile, userId } = useSession();
   const [ratings, , ratingsLoaded] = useRatings();
-  const { state } = useBotLeague(ratings.bots.r);
+  const { state } = useBotLeague(ratings.bots.r, ratingsLoaded);
   const reset = useSyncExternalStore(subscribe, untilReset, () => "");
   const progress = useSyncExternalStore(subscribe, () => Math.round(weekProgress() * 1000) / 1000, () => 0);
 

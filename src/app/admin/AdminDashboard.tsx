@@ -201,7 +201,7 @@ function Members({ members, now }: { members: Member[]; now: number }) {
                 onClick={() => setFilter(f)}
                 className={`rounded-md px-2.5 py-1.5 capitalize transition-colors ${filter === f ? "bg-surface-3 text-text" : "text-muted hover:text-text"}`}
               >
-                {f === "all" ? "All" : `${f}s`}
+                {f === "all" ? "All" : f === "coach" ? "Coaches" : "Students"}
               </button>
             ))}
           </div>

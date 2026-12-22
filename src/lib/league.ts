@@ -14,18 +14,21 @@ function subscribeMinute(cb: () => void) {
 }
 
 /** The signed-in player's league. Rolls the week over on first load of a new week. */
-export function useBotLeague(currentRating: number) {
+/** ratingReady: the player's rating is the account's real one (it seeds a new week's rivals). */
+export function useBotLeague(currentRating: number, ratingReady = true) {
   const { userId } = useSession();
   const [state, setState, loaded] = useSynced<LeagueState | null>("botLeague", null);
   // Read the clock in the browser only (never while prerendering); re-checked every minute.
   const week = useSyncExternalStore(subscribeMinute, () => isoWeek(), () => null);
 
   useEffect(() => {
-    if (!loaded || !userId || !week) return;
+    if (!loaded || !ratingReady || !userId || !week) return;
     if (!state) setState({ week, division: 0, ratingAtStart: Math.round(currentRating), games: [], history: [], trophies: [] });
     else if (state.week !== week) setState(finalize(userId, state, week, currentRating));
-  }, [loaded, userId, state, week, currentRating, setState]);
+  }, [loaded, ratingReady, userId, state, week, currentRating, setState]);
 
   const ready = loaded && !!userId && !!state && state.week === week;
-  return { state: ready ? state : null, setState, userId: userId ?? null };
+  // Still deciding: signed in, but this week's table isn't settled yet.
+  const pending = userId === undefined || (!!userId && !ready);
+  return { state: ready ? state : null, setState, userId: userId ?? null, pending };
 }

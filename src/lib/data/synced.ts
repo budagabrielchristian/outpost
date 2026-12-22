@@ -83,7 +83,12 @@ export function useSynced<T>(key: string, initial: T) {
     const start = local ? local.v : initialRef.current;
     valueRef.current = start;
     setValue(start);
-    setLoaded(true);
+    // Signed in: "loaded" waits for the account's copy, so nothing builds on a stale local value
+    // (a new league week, a fresh rating). A slow network gives up after a few seconds.
+    const signedIn = !!(supabase && userId);
+    if (!signedIn) setLoaded(true);
+    else setLoaded(false);
+    const giveUp = signedIn ? setTimeout(() => !cancelled && setLoaded(true), 4000) : null;
 
     // When the server refuses a value, take the account's copy instead.
     const adopt = (r: PushResult) => {
@@ -100,8 +105,11 @@ export function useSynced<T>(key: string, initial: T) {
         .eq("user_id", userId)
         .eq("key", key)
         .maybeSingle()
-        .then(({ data }) => {
+        .then(({ data, error }) => {
           if (cancelled) return;
+          if (giveUp) clearTimeout(giveUp);
+          setLoaded(true);
+          if (error) return;
           const remoteT = data ? new Date(data.updated_at as string).getTime() : 0;
           if (data && (!local || remoteT > local.t)) {
             valueRef.current = data.value as T;
@@ -124,6 +132,7 @@ export function useSynced<T>(key: string, initial: T) {
     }
     return () => {
       cancelled = true;
+      if (giveUp) clearTimeout(giveUp);
     };
   }, [key, owner, supabase, userId]);
 

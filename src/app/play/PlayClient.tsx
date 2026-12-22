@@ -69,8 +69,8 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
   const initialTc = searchParams.get("tc");
   const { settings } = useSettings();
   const { profile, supabase, userId } = useSession();
-  const [ratings, setRatings] = useRatings();
-  const { state: league, setState: setLeague } = useBotLeague(ratings.bots.r);
+  const [ratings, setRatings, ratingsLoaded] = useRatings();
+  const { state: league, setState: setLeague, pending: leaguePending } = useBotLeague(ratings.bots.r, ratingsLoaded);
   const addXp = useAddXp();
   const { save } = useGames();
 
@@ -382,6 +382,14 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
 
   if (phase === "setup" && lesson) {
     return <div className="mx-auto mt-24 h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" />;
+  }
+  // A league link: wait for this week's table instead of flashing the normal bot picker.
+  if (phase === "setup" && leagueGame && !lesson && leaguePending) {
+    return (
+      <div className="mx-auto max-w-lg animate-pulse p-5 md:p-10">
+        <div className="h-[420px] rounded-2xl bg-surface" />
+      </div>
+    );
   }
   if (phase === "setup" && leagueRival && league) {
     return <LeagueMatch rival={leagueRival} division={league.division} played={rivalPlayed} onStart={start} />;
