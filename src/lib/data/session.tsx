@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { adoptGuestXp } from "./progress";
+import { syncAllLocal } from "./synced";
 
 export type SessionProfile = {
   id: string;
@@ -11,6 +13,9 @@ export type SessionProfile = {
   role: "student" | "coach";
   coach_id: string | null;
   rating: number;
+  username: string | null;
+  bio: string | null;
+  avatar_url: string | null;
 };
 
 type Ctx = {
@@ -37,7 +42,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
         return;
       }
-      const { data } = await supabase!.from("profiles").select("id, display_name, role, coach_id, rating").eq("id", id).single();
+      // Outside the auth callback's own tick: supabase-js holds its auth lock while callbacks run.
+      setTimeout(() => {
+        void adoptGuestXp(supabase!, id);
+        void syncAllLocal(supabase!, id);
+      }, 0);
+      const { data } = await supabase!.from("profiles").select("id, display_name, role, coach_id, rating, username, bio, avatar_url").eq("id", id).single();
       if (!cancelled) setProfile((data as SessionProfile) ?? null);
     }
     supabase.auth.getUser().then(({ data }) => load(data.user?.id ?? null));
@@ -55,4 +65,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
 export function useSession() {
   return useContext(SessionContext);
+}
+
+/** True when accounts are on but nobody is signed in (not while the session is still loading). */
+export function useIsGuest() {
+  const { supabase, userId } = useSession();
+  return !!supabase && userId === null;
 }

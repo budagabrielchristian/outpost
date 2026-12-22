@@ -6,6 +6,9 @@ import { SettingsProvider, THEME_BOOT_SCRIPT } from "@/lib/settings";
 import { SidebarView } from "@/components/shell/Sidebar";
 import { ViewerSidebar } from "@/components/shell/ViewerSidebar";
 import { SessionProvider } from "@/lib/data/session";
+import { OnboardingGate } from "@/components/shell/OnboardingGate";
+import { SpotlightTracker } from "@/components/fx/SpotlightTracker";
+import { LessonWatcher } from "@/components/shell/LessonWatcher";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -34,9 +37,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <ViewerSidebar />
             </Suspense>
             <main className="min-w-0 flex-1 pt-12 pb-20 md:pt-0 md:pb-0">{children}</main>
+            <Suspense fallback={null}>
+              <OnboardingGate />
+            </Suspense>
+            <Suspense fallback={null}>
+              <LessonWatcher />
+            </Suspense>
           </div>
           </SessionProvider>
         </SettingsProvider>
+        <SpotlightTracker />
+        <div className="grain" aria-hidden />
       </body>
     </html>
   );

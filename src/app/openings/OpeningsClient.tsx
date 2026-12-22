@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Board, type Arrow, type BoardMove } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
-import { Button, Card, Input } from "@/components/ui";
+import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { useGame } from "@/lib/chess/useGame";
 import {
   continuations,
@@ -33,6 +33,7 @@ import { addLine, isDue, newId, schedule, useRepertoires, useSrs, type RepLine, 
 import { useAddXp, XP } from "@/lib/data/progress";
 import { useSettings } from "@/lib/settings";
 import { playSound } from "@/lib/sounds";
+import { OpeningGuidePanel } from "./OpeningGuide";
 
 type Book = Awaited<ReturnType<typeof loadBook>>;
 type Tab = "explore" | "repertoire" | "drill";
@@ -50,12 +51,8 @@ export function OpeningsClient() {
 
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Openings</h1>
-          <p className="mt-1 text-sm text-muted">Explore theory, build your repertoire, and drill it until it sticks.</p>
-        </div>
-        <div className="flex rounded-lg border border-line bg-surface-2 p-0.5">
+      <PageHeader eyebrow="Openings" title="Opening trainer" subtitle="Explore theory, build your repertoire, and drill it until it sticks.">
+        <div className="flex rounded-[10px] border border-line bg-surface-2/70 p-0.5">
           {(
             [
               ["explore", "Explore"],
@@ -66,16 +63,20 @@ export function OpeningsClient() {
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`relative rounded-md px-4 py-1.5 text-sm transition-colors ${tab === id ? "text-text" : "text-muted hover:text-text"}`}
+              className={`relative rounded-lg px-4 py-1.5 text-sm transition-colors duration-200 ${tab === id ? "text-text" : "text-muted hover:text-text"}`}
             >
               {tab === id && (
-                <motion.span layoutId="open-tab" className="absolute inset-0 rounded-md bg-surface shadow-sm ring-1 ring-line" transition={{ type: "spring", stiffness: 600, damping: 40 }} />
+                <motion.span
+                  layoutId="open-tab"
+                  className="absolute inset-0 rounded-lg border border-line-strong bg-surface shadow-[inset_0_1px_0_rgb(255_246_232/0.06),0_2px_6px_rgb(0_0_0/0.25)]"
+                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                />
               )}
               <span className="relative">{label}</span>
             </button>
           ))}
         </div>
-      </div>
+      </PageHeader>
 
       {!book ? (
         <Card className="grid h-64 place-items-center text-sm text-muted">Loading opening book…</Card>
@@ -162,7 +163,7 @@ function Explorer({ book, reps, setReps }: { book: Book; reps: Repertoire[]; set
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-12rem))] flex-1 lg:mx-0">
+      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-15.5rem))] flex-1 lg:mx-0">
         <div className="mb-2 flex h-6 items-center gap-2 text-sm">
           {name ? (
             <>
@@ -174,6 +175,19 @@ function Explorer({ book, reps, setReps }: { book: Book; reps: Repertoire[]; set
           )}
         </div>
         <Board fen={game.fen} orientation={orientation} lastMove={game.lastMove} onMove={game.move} shapes={shapes} />
+        {name && (
+          <OpeningGuidePanel
+            eco={name.eco}
+            name={name.name}
+            moves={line.map((m) => m.san)}
+            side={orientation === "white" ? "w" : "b"}
+            onShow={(moves) => {
+              const c = new Chess();
+              for (const m of moves) c.move(m);
+              game.loadPgn(c.pgn());
+            }}
+          />
+        )}
       </div>
 
       <Card className="flex w-full flex-col overflow-hidden lg:sticky lg:top-8 lg:h-[min(calc(100dvh-4rem),780px)] lg:w-[360px] lg:shrink-0 xl:w-[400px]">
@@ -656,7 +670,7 @@ function Drill({
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-12rem))] flex-1 lg:mx-0">
+      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-15.5rem))] flex-1 lg:mx-0">
         <motion.div animate={feedback === "wrong" ? { x: [0, -8, 8, -5, 5, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
           <Board
             fen={fen}

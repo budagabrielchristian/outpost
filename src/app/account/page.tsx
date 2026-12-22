@@ -6,7 +6,10 @@ import { Button, Card, PageHeader } from "@/components/ui";
 import { Avatar } from "@/components/shell/Sidebar";
 import { signOut } from "../(auth)/actions";
 import { leaveCoach, regenerateInviteCode } from "./actions";
-import { CopyCode, JoinCoachForm, NameForm } from "./forms";
+import { CopyCode, JoinCoachForm } from "./forms";
+import { ProfileEditor } from "./ProfileEditor";
+import { DeleteAccount } from "./DeleteAccount";
+import { LinkedAccounts } from "@/components/online/LinkedAccounts";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -16,15 +19,17 @@ async function AccountContent() {
   const { profile } = viewer;
 
   let coachName: string | null = null;
+  let coachAvatar: string | null = null;
   if (profile.coach_id) {
     const supabase = await createClient();
-    const { data } = await supabase.from("profiles").select("display_name").eq("id", profile.coach_id).single();
+    const { data } = await supabase.from("profiles").select("display_name, avatar_url").eq("id", profile.coach_id).single();
     coachName = data?.display_name ?? null;
+    coachAvatar = (data?.avatar_url as string | null) ?? null;
   }
 
   return (
     <div className="mx-auto max-w-2xl p-5 md:p-10">
-      <PageHeader title="Account" subtitle={viewer.email}>
+      <PageHeader eyebrow="Profile" title="Account" subtitle={viewer.email}>
         <form action={signOut}>
           <Button type="submit" variant="ghost" size="sm">
             Sign out
@@ -32,20 +37,19 @@ async function AccountContent() {
         </form>
       </PageHeader>
 
-      <div className="space-y-5">
+      <div className="stagger space-y-5">
         <Card className="p-6">
-          <div className="mb-5 flex items-center gap-4">
-            <Avatar name={profile.display_name} size={48} />
-            <div>
-              <p className="font-semibold">{profile.display_name}</p>
-              <p className="text-sm capitalize text-muted">
-                {profile.role} · <span className="tabular">{profile.rating}</span> rating
-              </p>
-            </div>
-          </div>
-          <h2 className="mb-2 text-sm font-medium text-muted">Display name</h2>
-          <NameForm name={profile.display_name} />
+          <ProfileEditor
+            name={profile.display_name}
+            username={profile.username ?? ""}
+            bio={profile.bio ?? ""}
+            avatar={profile.avatar_url}
+            role={profile.role}
+            rating={profile.rating}
+          />
         </Card>
+
+        <LinkedAccounts />
 
         {profile.role === "coach" ? (
           <Card className="p-6">
@@ -68,7 +72,7 @@ async function AccountContent() {
             {coachName ? (
               <div className="mt-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <Avatar name={coachName} />
+                  <Avatar name={coachName} src={coachAvatar} />
                   <span className="font-medium">{coachName}</span>
                 </div>
                 <form action={leaveCoach}>
@@ -85,6 +89,8 @@ async function AccountContent() {
             )}
           </Card>
         )}
+
+        <DeleteAccount role={profile.role} />
       </div>
     </div>
   );

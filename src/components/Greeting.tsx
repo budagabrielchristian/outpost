@@ -16,7 +16,8 @@ const noop = () => () => {};
 export function Greeting({ name }: { name?: string | null }) {
   const part = useSyncExternalStore(noop, partOfDay, () => null);
   return (
-    <p className="h-5 text-sm text-muted">
+    <p className="flex h-5 items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+      <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--accent-glow)]" />
       {part ?? ""}
       {part && name ? "," : ""}
     </p>

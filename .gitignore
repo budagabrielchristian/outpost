@@ -43,3 +43,8 @@ next-env.d.ts
 
 # Stockfish engine, copied from node_modules on install
 /public/engine
+
+# Cloudflare / OpenNext
+.open-next
+.wrangler
+.dev.vars*

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { askGemini, GeminiError } from "@/lib/gemini";
 
 /**
  * AI coach: explains a reviewed game in plain language using Gemini.
@@ -15,6 +16,7 @@ type Body = {
   opening?: string | null;
   player: "w" | "b";
   accuracy: { w: number; b: number };
+  estimatedRatings?: { w: number | null; b: number | null };
   moves: MoveIn[];
 };
 
@@ -32,14 +34,6 @@ function isBody(b: unknown): b is Body {
 }
 
 export async function POST(request: NextRequest) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    return NextResponse.json(
-      { error: "The AI coach isn't set up yet. Add GEMINI_API_KEY to .env.local and restart the server." },
-      { status: 501 },
-    );
-  }
-
   // When accounts are on, only signed-in users may use the (paid) AI.
   if (isSupabaseConfigured) {
     const supabase = await createClient();
@@ -47,6 +41,8 @@ export async function POST(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Sign in to use the AI coach." }, { status: 401 });
+    const { error: limit } = await supabase.rpc("use_ai", { kind: "review" });
+    if (limit) return NextResponse.json({ error: limit.message }, { status: 429 });
   }
 
   let body: unknown;
@@ -71,7 +67,7 @@ export async function POST(request: NextRequest) {
 
 Game: ${clip(body.white, 60)} (White) vs ${clip(body.black, 60)} (Black), result ${clip(body.result, 10)}.
 Opening: ${clip(body.opening ?? "unknown", 120)}.
-Engine accuracy: White ${body.accuracy.w}%, Black ${body.accuracy.b}%.
+Engine accuracy: White ${body.accuracy.w}%, Black ${body.accuracy.b}%.${estimateLine(body.estimatedRatings)}
 
 Moves with engine classification and evaluation (positive = White better):
 ${moveLines}
@@ -88,23 +84,23 @@ The 3–5 most important moments (biggest mistakes, missed chances, and good mov
 
 Be specific to this game. Keep it under 450 words. Don't invent moves that aren't listed.`;
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
-    }),
-  });
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    console.error("Gemini error", res.status, detail.slice(0, 500));
-    return NextResponse.json({ error: `The AI coach is unavailable right now (${res.status}).` }, { status: 502 });
+  try {
+    const text = await askGemini(prompt);
+    return NextResponse.json({ markdown: text });
+  } catch (e) {
+    const err = e instanceof GeminiError ? e : new GeminiError("Something went wrong.", 500);
+    return NextResponse.json({ error: err.message }, { status: err.status });
   }
-  const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-  if (!text) return NextResponse.json({ error: "The AI coach returned nothing. Try again." }, { status: 502 });
-  return NextResponse.json({ markdown: text });
+}
+
+/** Untrusted numbers from the browser: keep only whole ratings in range. */
+function estimateLine(e: Body["estimatedRatings"]) {
+  const n = (v: unknown) => {
+    const x = Number(v);
+    return Number.isFinite(x) && x >= 100 && x <= 3500 ? Math.round(x) : null;
+  };
+  const w = n(e?.w);
+  const b = n(e?.b);
+  if (w === null && b === null) return "";
+  return `\nEstimated playing strength in this game (rough, from one game): White ~${w ?? "?"}, Black ~${b ?? "?"}.`;
 }

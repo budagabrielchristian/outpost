@@ -1,30 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Chess, DEFAULT_POSITION, type Square } from "chess.js";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Flag,
-  Handshake,
-  Lightbulb,
-  RefreshCcw,
-  Undo2,
-  Swords,
-  ArrowLeft,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crosshair, Eye, Flag, Handshake, Lightbulb, Lock, RefreshCcw, Swords, Trophy, Undo2 } from "lucide-react";
 import { Board, type Arrow, type BoardMove } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
 import { BotAvatar, Clock, PlayerBar, material } from "@/components/play/parts";
 import { Avatar } from "@/components/shell/Sidebar";
-import { Button, Card, buttonClass } from "@/components/ui";
+import { Button, Card, PageHeader, buttonClass } from "@/components/ui";
 import { BOTS, botAcceptsDraw, chooseBotMove, getBot, type Bot } from "@/lib/engine/bots";
+import { isBotId, levelBotId } from "@/lib/engine/bot-data";
+import { DIVISIONS, LEAGUE_TC, leaguePoints, rivalsFor, useBotLeague, type Rival } from "@/lib/league";
 import { getEngine } from "@/lib/engine/engine";
 import { loadBook } from "@/lib/openings";
 import { useGame } from "@/lib/chess/useGame";
+import { useBroadcastBotGame } from "@/lib/bot-live";
+import type { LessonBotGame } from "@/lib/lesson-board";
 import { useClock } from "@/lib/chess/useClock";
 import { useRatings, useAddXp, XP } from "@/lib/data/progress";
 import { newGameId, useGames } from "@/lib/data/games";
@@ -34,7 +28,7 @@ import { useSettings } from "@/lib/settings";
 import { playSound } from "@/lib/sounds";
 
 type TimeControl = { id: string; label: string; initial: number; inc: number };
-const TIME_CONTROLS: TimeControl[] = [
+export const TIME_CONTROLS: TimeControl[] = [
   { id: "none", label: "No clock", initial: 0, inc: 0 },
   { id: "3+2", label: "3 + 2", initial: 180_000, inc: 2000 },
   { id: "5+3", label: "5 + 3", initial: 300_000, inc: 3000 },
@@ -43,7 +37,7 @@ const TIME_CONTROLS: TimeControl[] = [
 ];
 
 type Phase = "setup" | "playing" | "over";
-type Outcome = { result: "win" | "loss" | "draw"; reason: string; ratingBefore: number; ratingAfter: number; gameId: string };
+type Outcome = { result: "win" | "loss" | "draw"; reason: string; ratingBefore: number; ratingAfter: number; gameId: string; leaguePoints?: number };
 
 const STYLE_LABEL: Record<Bot["style"], string> = {
   balanced: "Balanced",
@@ -61,33 +55,50 @@ function uciToMove(uci: string): BoardMove {
   };
 }
 
-export function PlayClient() {
+/**
+ * Play a bot. With `lesson`, the game is the one the coach set up in a lesson: it starts straight away,
+ * unrated, from the coach's position, and the coach watches it inside the lesson room.
+ */
+export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialBot = searchParams.get("bot") ?? undefined;
   const assignmentId = searchParams.get("assignment");
+  const placement = searchParams.get("placement") === "1";
+  const leagueGame = searchParams.get("league") === "1";
+  const initialTc = searchParams.get("tc");
   const { settings } = useSettings();
   const { profile, supabase, userId } = useSession();
   const [ratings, setRatings] = useRatings();
+  const { state: league, setState: setLeague } = useBotLeague(ratings.bots.r);
   const addXp = useAddXp();
   const { save } = useGames();
 
   const [phase, setPhase] = useState<Phase>("setup");
   const assignmentBotRef = useRef(initialBot);
-  const [botId, setBotId] = useState(initialBot && BOTS.some((b) => b.id === initialBot) ? initialBot : "ines");
+  const [botId, setBotId] = useState(lesson && isBotId(lesson.botId) ? lesson.botId : isBotId(initialBot) ? initialBot : "ines");
   const [colorChoice, setColorChoice] = useState<"w" | "random" | "b">("random");
-  const [tcId, setTcId] = useState("10+0");
-  const [mode, setMode] = useState<"rated" | "training">("rated");
-  const [userColor, setUserColor] = useState<"w" | "b">("w");
+  const [tcId, setTcId] = useState(
+    lesson && TIME_CONTROLS.some((t) => t.id === lesson.tc) ? lesson.tc : initialTc && TIME_CONTROLS.some((t) => t.id === initialTc) ? initialTc : "10+0",
+  );
+  const [modeChoice, setMode] = useState<"rated" | "training">(lesson ? "training" : "rated");
+  const [userColor, setUserColor] = useState<"w" | "b">(lesson?.color ?? "w");
   const [thinking, setThinking] = useState(false);
   const [premove, setPremove] = useState<BoardMove | null>(null);
   const [hint, setHint] = useState<Arrow[]>([]);
   const [speech, setSpeech] = useState<string>("");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [liveId, setLiveId] = useState<string | null>(null); // this game, as the coach sees it
 
   const bot = getBot(botId);
   const botColor = userColor === "w" ? "b" : "w";
-  const tc = TIME_CONTROLS.find((t) => t.id === tcId) ?? TIME_CONTROLS[0];
+  // A league match: this week's rival, not played yet. It's rated, at the league clock, with a set color.
+  const leagueRival: Rival | null = (!lesson && leagueGame && league && userId && rivalsFor(userId, league).find((r) => r.botId === botId)) || null;
+  const rivalPlayed = !!leagueRival && !!league?.games.some((g) => g.rival === leagueRival.index);
+  const [leagueMatch, setLeagueMatch] = useState(false); // this game is the league match
+  const leagueLocked = leagueMatch || (phase === "setup" && !!leagueRival && !rivalPlayed);
+  const mode = leagueLocked ? "rated" : modeChoice;
+  const tc = leagueLocked ? LEAGUE_TC : (TIME_CONTROLS.find((t) => t.id === tcId) ?? TIME_CONTROLS[0]);
   const game = useGame();
   const gameRef = useRef(game);
 
@@ -121,19 +132,31 @@ export function PlayClient() {
       const after = mode === "rated" ? updateRating(before, bot.rating, userScore) : before;
       if (mode === "rated") {
         setRatings({ ...ratings, bots: after });
-        if (supabase && userId) void supabase.from("profiles").update({ rating: Math.round(after.r) }).eq("id", userId);
       }
-      if (assignmentId && supabase && gameRef.current.moves.length >= 10 && getBot(assignmentBotRef.current ?? "").id === bot.id) {
+      if (!lesson && assignmentId && supabase && gameRef.current.moves.length >= 10 && getBot(assignmentBotRef.current ?? "").id === bot.id) {
         void supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", assignmentId);
+      }
+      // League game: only against this week's rival, rated, signed in.
+      let earned: number | undefined;
+      const rival = leagueMatch && league && userId ? rivalsFor(userId, league).find((r) => r.botId === bot.id) : undefined;
+      if (rival && !league!.games.some((g) => g.rival === rival.index)) {
+        earned = leaguePoints(outcomeResult);
+        const entry = { at: Date.now(), rival: rival.index, botId: bot.id, botRating: bot.rating, result: outcomeResult, points: earned } as const;
+        setLeague((s) => (s && s.week === league!.week ? { ...s, games: [...s.games, entry] } : s));
       }
       addXp(outcomeResult === "win" ? XP.gameWin : outcomeResult === "draw" ? XP.gameDraw : XP.gameLoss);
       setSpeech(outcomeResult === "loss" ? bot.onWin : outcomeResult === "win" ? bot.onLoss : "A draw. Fair enough.");
 
       // Save the game with full headers.
-      const chess = new Chess();
+      const startFen = gameRef.current.startFen;
+      const chess = new Chess(startFen);
       for (const m of gameRef.current.moves) chess.move(m.san);
       const me = profile?.display_name ?? "You";
-      chess.setHeader("Event", mode === "rated" ? "Outpost rated game" : "Outpost training game");
+      if (startFen !== DEFAULT_POSITION) {
+        chess.setHeader("SetUp", "1");
+        chess.setHeader("FEN", startFen);
+      }
+      chess.setHeader("Event", lesson ? "Outpost lesson game" : mode === "rated" ? "Outpost rated game" : "Outpost training game");
       chess.setHeader("Date", new Date().toISOString().slice(0, 10).replace(/-/g, "."));
       chess.setHeader("White", userColor === "w" ? me : bot.name);
       chess.setHeader("Black", userColor === "b" ? me : bot.name);
@@ -142,7 +165,7 @@ export function PlayClient() {
       chess.setHeader("TimeControl", tc.initial ? `${tc.initial / 1000}+${tc.inc / 1000}` : "-");
       chess.setHeader("Result", result);
       chess.setHeader("Termination", reason);
-      const id = newGameId();
+      const id = liveId ?? newGameId();
       save({
         id,
         opponent: bot.id,
@@ -156,10 +179,10 @@ export function PlayClient() {
         ratingDelta: after.r - before.r,
         createdAt: new Date().toISOString(),
       });
-      setOutcome({ result: outcomeResult, reason, ratingBefore: before.r, ratingAfter: after.r, gameId: id });
+      setOutcome({ result: outcomeResult, reason, ratingBefore: before.r, ratingAfter: after.r, gameId: id, leaguePoints: earned });
       setPhase("over");
     },
-    [addXp, assignmentId, bot, mode, profile, ratings, save, setRatings, sound, supabase, tc, userColor, userId],
+    [addXp, assignmentId, bot, mode, profile, ratings, save, setRatings, sound, supabase, tc, userColor, userId, leagueMatch, league, setLeague, liveId, lesson],
   );
 
   const clock = useClock(
@@ -183,7 +206,17 @@ export function PlayClient() {
   /* ───────────── starting ───────────── */
 
   function start() {
-    const color = colorChoice === "random" ? (Math.random() < 0.5 ? "w" : "b") : colorChoice;
+    const isMatch = !!leagueRival && !rivalPlayed;
+    setLeagueMatch(isMatch);
+    const color = lesson
+      ? lesson.color
+      : isMatch
+        ? leagueRival.yourColor
+        : colorChoice === "random"
+          ? Math.random() < 0.5
+            ? "w"
+            : "b"
+          : colorChoice;
     token.current++;
     finishedRef.current = false;
     setUserColor(color);
@@ -192,12 +225,45 @@ export function PlayClient() {
     setHint([]);
     setThinking(false);
     setSpeech(bot.greeting);
-    game.restart(DEFAULT_POSITION);
+    setLiveId(lesson?.id ?? newGameId());
+    game.restart(lesson?.fen ?? DEFAULT_POSITION);
     clock.reset(tc.initial, tc.inc);
     setPhase("playing");
     sound("start");
     getEngine("play"); // warm up the worker
   }
+
+  // A lesson game starts by itself, once per game the coach sets up.
+  const lessonGameId = lesson?.id;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the coach started this game; set it up once
+    if (lessonGameId) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonGameId]);
+
+  /* ───────────── coach can watch ───────────── */
+
+  const coachWatching = useBroadcastBotGame(
+    liveId
+      ? {
+          gameId: liveId,
+          botId: bot.id,
+          botName: bot.name,
+          botRating: bot.rating,
+          color: userColor,
+          mode,
+          moves: game.moves.map((m) => m.san),
+          startFen: game.startFen === DEFAULT_POSITION ? null : game.startFen,
+          status: phase === "playing" ? "playing" : outcome ? "over" : "left",
+          result: outcome?.result ?? null,
+          reason: outcome?.reason ?? null,
+          clock: () => {
+            const c = clockRef.current;
+            return c?.enabled ? { w: Math.round(c.times.w), b: Math.round(c.times.b), running: c.running, at: Date.now() } : null;
+          },
+        }
+      : null,
+  );
 
   /* ───────────── bot moves ───────────── */
 
@@ -286,10 +352,11 @@ export function PlayClient() {
 
   function resign() {
     if (plies < 2) {
-      // Aborting before both sides moved doesn't count.
+      // Aborting before both sides moved doesn't count. In a lesson, the coach's game starts again.
       token.current++;
       clock.stop();
-      setPhase("setup");
+      if (lesson) start();
+      else setPhase("setup");
       return;
     }
     finish(userColor === "w" ? "0-1" : "1-0", "resignation");
@@ -313,6 +380,12 @@ export function PlayClient() {
 
   /* ───────────── render ───────────── */
 
+  if (phase === "setup" && lesson) {
+    return <div className="mx-auto mt-24 h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" />;
+  }
+  if (phase === "setup" && leagueRival && league) {
+    return <LeagueMatch rival={leagueRival} division={league.division} played={rivalPlayed} onStart={start} />;
+  }
   if (phase === "setup") {
     return (
       <Setup
@@ -326,6 +399,7 @@ export function PlayClient() {
         setMode={setMode}
         onStart={start}
         rating={formatRating(ratings.bots)}
+        onMyLevel={() => setBotId(levelBotId(ratings.bots.r, Math.floor(Math.random() * 20)))}
       />
     );
   }
@@ -348,7 +422,7 @@ export function PlayClient() {
   );
   const bottomBar = (
     <PlayerBar
-      avatar={<Avatar name={me} size={38} />}
+      avatar={<Avatar name={me} src={profile?.avatar_url} size={38} />}
       name={me}
       rating={mode === "rated" ? formatRating(ratings.bots) : undefined}
       captured={mat.captured[userColor]}
@@ -358,7 +432,7 @@ export function PlayClient() {
   );
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8 lg:flex-row lg:items-start">
+    <div className={`mx-auto flex max-w-[1400px] flex-col gap-6 lg:flex-row lg:items-start ${lesson ? "" : "p-4 md:p-8"}`}>
       <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-11rem))] flex-1 lg:mx-0">
         {topBar}
         <Board
@@ -392,7 +466,7 @@ export function PlayClient() {
         </div>
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs text-muted">
           <span>
-            {mode === "rated" ? "Rated" : "Training"} · {tc.label}
+            {lesson ? "Lesson game" : leagueMatch ? "League match" : mode === "rated" ? "Rated" : "Training"} · {tc.label}
           </span>
           {game.end && <span className="font-medium text-text">{game.end.result}</span>}
         </div>
@@ -404,6 +478,7 @@ export function PlayClient() {
             startMoveNumber={game.startMoveNumber}
             startsWithBlack={game.startsWithBlack}
             onSelect={game.goTo}
+            emptyText={game.turn === userColor ? "Your move." : `${bot.name} moves first.`}
           />
         </div>
 
@@ -427,9 +502,16 @@ export function PlayClient() {
             <Action label="Draw" onClick={offerDraw}>
               <Handshake size={16} />
             </Action>
-            <Action label={plies < 2 ? "Abort" : "Resign"} onClick={resign} danger>
+            <Action label={plies < 2 ? (lesson ? "Restart" : "Abort") : "Resign"} onClick={resign} danger>
               <Flag size={16} />
             </Action>
+          </div>
+        ) : lesson ? (
+          <div className="border-t border-line p-3">
+            <a href={outcome ? `/review?game=${outcome.gameId}` : undefined} target="_blank" rel="noreferrer" className={`${buttonClass("primary", "sm")} w-full`}>
+              Review game in a new tab
+            </a>
+            <p className="mt-2 text-center text-[11px] text-faint">Your coach takes you back to the lesson board.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2 border-t border-line p-3">
@@ -441,6 +523,11 @@ export function PlayClient() {
             </Button>
           </div>
         )}
+        {coachWatching && phase === "playing" && (
+          <p className="flex items-center justify-center gap-1.5 border-t border-line px-3 py-2 text-[11px] text-faint">
+            <Eye size={12} /> {lesson ? "Your coach is watching this game" : "Your coach can watch this game live"}
+          </p>
+        )}
       </Card>
 
       <AnimatePresence>
@@ -449,12 +536,77 @@ export function PlayClient() {
             outcome={outcome}
             bot={bot}
             rated={mode === "rated"}
+            lesson={!!lesson}
+            placement={placement}
+            guest={!!supabase && userId === null}
             onClose={() => setOutcome(null)}
             onRematch={start}
             onNew={() => setPhase("setup")}
           />
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/* ───────────────────────── league match ───────────────────────── */
+
+function LeagueMatch({ rival, division, played, onStart }: { rival: Rival; division: number; played: boolean; onStart: () => void }) {
+  const bot = getBot(rival.botId);
+  const div = DIVISIONS[division];
+  return (
+    <div className="mx-auto grid min-h-[calc(100dvh-6rem)] max-w-lg place-items-center p-5">
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="card relative w-full overflow-hidden rounded-3xl p-7 text-center"
+      >
+        <div
+          className="pointer-events-none absolute inset-x-0 -top-28 mx-auto h-64 w-64 rounded-full opacity-60"
+          style={{ background: `radial-gradient(closest-side, ${div.color}55, transparent)` }}
+        />
+        <p className="relative flex items-center justify-center gap-2 text-xs font-medium uppercase tracking-[0.14em]" style={{ color: div.color }}>
+          <Trophy size={13} /> {div.name} league · round {rival.index + 1} of 7
+        </p>
+        <motion.div className="relative mx-auto mt-5 w-fit" animate={{ y: [0, -4, 0] }} transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}>
+          <BotAvatar bot={bot} size={76} />
+        </motion.div>
+        <p className="relative mt-4 text-2xl font-semibold tracking-[-0.02em]">{rival.name}</p>
+        <p className="relative mt-0.5 text-sm text-muted">
+          @{rival.handle} · <span className="tabular">{rival.rating}</span> · {rival.country}
+        </p>
+        {played ? (
+          <>
+            <p className="relative mt-6 text-sm text-muted">You&apos;ve already played {rival.name.split(" ")[0]} this week. Each rival counts once.</p>
+            <Link href="/leagues" className={`${buttonClass("primary", "lg")} relative mt-5 w-full`}>
+              Back to the league
+            </Link>
+          </>
+        ) : (
+          <>
+            <div className="relative mt-6 grid grid-cols-3 gap-2 text-sm">
+              {[
+                ["You play", rival.yourColor === "w" ? "White" : "Black"],
+                ["Clock", LEAGUE_TC.label],
+                ["Counts", "Rated"],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-line bg-surface-2/50 py-2.5">
+                  <p className="text-[11px] text-faint">{k}</p>
+                  <p className="font-medium">{v}</p>
+                </div>
+              ))}
+            </div>
+            <p className="relative mt-4 text-xs text-faint">Win 3 · draw 1 · loss 0. No takebacks or hints.</p>
+            <Button variant="primary" size="lg" className="relative mt-5 w-full" onClick={onStart}>
+              <Swords size={18} /> Start the match
+            </Button>
+            <Link href="/leagues" className="relative mt-3 inline-block text-sm text-muted hover:text-text">
+              Not now
+            </Link>
+          </>
+        )}
+      </motion.div>
     </div>
   );
 }
@@ -472,22 +624,37 @@ function Setup(props: {
   setMode: (m: "rated" | "training") => void;
   onStart: () => void;
   rating: string;
+  onMyLevel: () => void;
+  leagueNote?: string;
 }) {
   const bot = getBot(props.botId);
+  const isLevel = props.botId.startsWith("lv-");
   return (
     <div className="mx-auto max-w-6xl p-5 md:p-10">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Play the bots</h1>
-          <p className="mt-1 text-sm text-muted">Pick an opponent. Each one plays at its rating, with its own style.</p>
+      <PageHeader eyebrow="Play" title="Play the bots" subtitle="Pick an opponent. Each one plays at its rating, with its own style.">
+        <div className="card rounded-xl px-4 py-2.5 text-sm text-muted">
+          Your bot rating <span className="ml-1.5 text-base font-semibold text-accent tabular">{props.rating}</span>
         </div>
-        <div className="rounded-lg border border-line bg-surface px-3 py-2 text-sm">
-          Your bot rating <span className="ml-1 font-semibold text-accent tabular">{props.rating}</span>
-        </div>
-      </div>
+      </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <button
+            onClick={props.onMyLevel}
+            className={`card card-hover spotlight group relative flex items-center gap-3.5 overflow-hidden rounded-2xl p-3.5 text-left sm:col-span-2 xl:col-span-3 ${
+              isLevel ? "!border-accent/60 shadow-[0_0_0_1px_var(--accent-soft),0_18px_40px_-18px_var(--accent-glow)]" : ""
+            }`}
+          >
+            <span className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-[radial-gradient(closest-side,var(--accent-glow),transparent)] opacity-60" />
+            <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-accent/30 bg-accent-soft text-accent transition-transform duration-500 ease-out-expo group-hover:rotate-90">
+              <Crosshair size={22} />
+            </span>
+            <span className="relative min-w-0 flex-1">
+              <span className="block font-semibold">Play my level</span>
+              <span className="block text-xs text-muted">An opponent at exactly your rating ({props.rating}), new each time.</span>
+            </span>
+            <ArrowRight size={16} className="relative text-faint transition-transform group-hover:translate-x-0.5" />
+          </button>
           {BOTS.map((b) => {
             const active = b.id === props.botId;
             return (
@@ -495,11 +662,13 @@ function Setup(props: {
                 key={b.id}
                 onClick={() => props.setBotId(b.id)}
                 onDoubleClick={props.onStart}
-                className={`group relative flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all ${
-                  active ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-line-strong"
+                className={`card card-hover spotlight group flex items-center gap-3.5 rounded-2xl p-3.5 text-left ${
+                  active ? "!border-accent/60 shadow-[0_0_0_1px_var(--accent-soft),0_18px_40px_-18px_var(--accent-glow)]" : ""
                 }`}
               >
-                <BotAvatar bot={b} size={48} />
+                <span className={`transition-transform duration-500 ease-out-expo ${active ? "scale-105" : "group-hover:scale-105"}`}>
+                  <BotAvatar bot={b} size={48} />
+                </span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">
                     <span className="font-semibold">{b.name}</span>
@@ -512,17 +681,18 @@ function Setup(props: {
           })}
         </div>
 
-        <Card className="p-5 lg:sticky lg:top-10">
-          <div className="flex items-center gap-4">
+        <Card className="rise delay-2 relative overflow-hidden p-6 lg:sticky lg:top-10">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(closest-side,var(--accent-soft),transparent)]" />
+          <div key={bot.id} className="rise relative flex items-center gap-4">
             <BotAvatar bot={bot} size={64} />
             <div>
-              <p className="text-lg font-semibold">{bot.name}</p>
+              <p className="text-xl font-semibold tracking-[-0.02em]">{bot.name}</p>
               <p className="text-sm text-muted">
                 <span className="tabular">{bot.rating}</span> · {STYLE_LABEL[bot.style]}
               </p>
             </div>
           </div>
-          <p className="mt-4 text-sm text-muted">{bot.tagline}</p>
+          <p key={`t-${bot.id}`} className="rise mt-4 text-sm leading-relaxed text-muted">{bot.tagline}</p>
 
           <Field label="Play as">
             <Choice
@@ -541,8 +711,10 @@ function Setup(props: {
                 <button
                   key={t.id}
                   onClick={() => props.setTcId(t.id)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-[13px] transition-colors ${
-                    props.tcId === t.id ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
+                  className={`btn rounded-lg border px-3 py-1.5 text-[13px] tabular ${
+                    props.tcId === t.id
+                      ? "border-accent/50 bg-accent-soft text-accent shadow-[0_0_16px_-6px_var(--accent-glow)]"
+                      : "border-line text-muted hover:border-line-strong hover:text-text"
                   }`}
                 >
                   {t.label}
@@ -564,6 +736,11 @@ function Setup(props: {
             </p>
           </Field>
 
+          {props.leagueNote && (
+            <p className="mt-5 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/[0.07] px-3 py-2.5 text-xs text-accent">
+              <Trophy size={14} /> {props.leagueNote}
+            </p>
+          )}
           <Button variant="primary" size="lg" className="mt-6 w-full" onClick={props.onStart}>
             <Swords size={18} /> Play {bot.name}
           </Button>
@@ -576,22 +753,30 @@ function Setup(props: {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-faint">{label}</p>
+      <p className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-faint">{label}</p>
       {children}
     </div>
   );
 }
 
 function Choice<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  const id = useId();
   return (
-    <div className="grid rounded-lg border border-line bg-surface-2 p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+    <div className="grid rounded-[10px] border border-line bg-surface-2/70 p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-md py-1.5 text-[13px] transition-colors ${value === o.value ? "bg-surface text-text shadow-sm ring-1 ring-line" : "text-muted hover:text-text"}`}
+          className={`relative rounded-lg py-1.5 text-[13px] transition-colors duration-200 ${value === o.value ? "text-text" : "text-muted hover:text-text"}`}
         >
-          {o.label}
+          {value === o.value && (
+            <motion.span
+              layoutId={`choice-${id}`}
+              className="absolute inset-0 rounded-lg border border-line-strong bg-surface shadow-[inset_0_1px_0_rgb(255_246_232/0.06),0_2px_6px_rgb(0_0_0/0.25)]"
+              transition={{ type: "spring", stiffness: 500, damping: 38 }}
+            />
+          )}
+          <span className="relative">{o.label}</span>
         </button>
       ))}
     </div>
@@ -629,7 +814,7 @@ function Action({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`flex flex-col items-center gap-1 rounded-lg py-2 text-[11px] transition-colors disabled:opacity-30 ${
+      className={`btn flex flex-col items-center gap-1 rounded-[10px] py-2 text-[11px] disabled:opacity-30 ${
         danger ? "text-muted hover:bg-danger/10 hover:text-danger" : "text-muted hover:bg-surface-2 hover:text-text"
       }`}
     >
@@ -645,6 +830,9 @@ function ResultModal({
   outcome,
   bot,
   rated,
+  lesson,
+  placement,
+  guest,
   onClose,
   onRematch,
   onNew,
@@ -652,6 +840,9 @@ function ResultModal({
   outcome: Outcome;
   bot: Bot;
   rated: boolean;
+  lesson?: boolean;
+  placement?: boolean;
+  guest?: boolean;
   onClose: () => void;
   onRematch: () => void;
   onNew: () => void;
@@ -660,7 +851,7 @@ function ResultModal({
   const title = outcome.result === "win" ? "You won" : outcome.result === "loss" ? `${bot.name} won` : "Draw";
   return (
     <motion.div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4 backdrop-blur-md"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -672,13 +863,21 @@ function ResultModal({
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ type: "spring", stiffness: 380, damping: 30 }}
-        className="w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        className="card w-full max-w-sm overflow-hidden rounded-3xl shadow-[0_40px_100px_-20px_rgb(0_0_0/0.8)]"
       >
-        <div className={`px-6 pb-5 pt-7 text-center ${outcome.result === "win" ? "bg-accent-soft" : ""}`}>
-          <p className="text-2xl font-semibold tracking-tight">{title}</p>
-          <p className="mt-1 text-sm capitalize text-muted">by {outcome.reason}</p>
+        <div className="relative px-6 pb-6 pt-8 text-center">
+          {outcome.result === "win" && (
+            <motion.div
+              className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-64 w-64 rounded-full bg-[radial-gradient(closest-side,var(--accent-glow),transparent)]"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            />
+          )}
+          <p className="relative text-[28px] font-semibold tracking-[-0.03em]">{title}</p>
+          <p className="relative mt-1 text-sm capitalize text-muted">by {outcome.reason}</p>
           {rated && (
-            <div className="mt-5 flex items-baseline justify-center gap-2">
+            <div className="relative mt-5 flex items-baseline justify-center gap-2">
               <CountUp from={outcome.ratingBefore} to={outcome.ratingAfter} />
               <span className={`text-sm font-semibold tabular ${delta > 0 ? "text-success" : delta < 0 ? "text-danger" : "text-muted"}`}>
                 {delta > 0 ? `+${delta}` : delta}
@@ -686,11 +885,47 @@ function ResultModal({
             </div>
           )}
         </div>
+        {outcome.leaguePoints !== undefined && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="mx-4 flex items-center justify-between rounded-xl border border-accent/30 bg-accent/[0.08] px-4 py-3"
+          >
+            <span className="flex items-center gap-2 text-sm">
+              <Trophy size={15} className="text-accent" /> League
+            </span>
+            <span className="text-lg font-semibold tabular text-accent">+{outcome.leaguePoints} pts</span>
+          </motion.div>
+        )}
         <div className="grid gap-2 p-4">
-          <Link href={`/review?game=${outcome.gameId}`} className={buttonClass("primary", "lg")}>
-            Review game
-          </Link>
-          <div className="grid grid-cols-2 gap-2">
+          {outcome.leaguePoints !== undefined && (
+            <Link href="/leagues" className={buttonClass("primary", "lg")}>
+              Back to the league <ArrowRight size={16} />
+            </Link>
+          )}
+          {placement && (
+            <Link href="/welcome?step=reveal" className={buttonClass("primary", "lg")}>
+              See your rating <ArrowRight size={16} />
+            </Link>
+          )}
+          {lesson ? (
+            <>
+              <a href={`/review?game=${outcome.gameId}`} target="_blank" rel="noreferrer" className={buttonClass("primary", "lg")}>
+                Review game in a new tab
+              </a>
+              <Button size="lg" onClick={onClose}>
+                Close
+              </Button>
+              <p className="text-center text-xs text-muted">It&apos;s saved to your games. Your coach takes you back to the lesson board.</p>
+            </>
+          ) : (
+            <Link href={`/review?game=${outcome.gameId}`} className={buttonClass(placement || outcome.leaguePoints !== undefined ? "secondary" : "primary", "lg")}>
+              {guest && <Lock size={15} />} Review game
+            </Link>
+          )}
+          {guest && <p className="-mt-0.5 text-center text-xs text-muted">Review needs a free account. This game is kept and comes with you.</p>}
+          <div className={`grid grid-cols-2 gap-2 ${lesson ? "hidden" : ""}`}>
             <Button onClick={onRematch}>
               <RefreshCcw size={15} /> Rematch
             </Button>
@@ -717,6 +952,6 @@ function CountUp({ from, to }: { from: number; to: number }) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [from, to]);
-  return <span className="text-4xl font-semibold tabular">{value}</span>;
+  return <span className="text-5xl font-semibold tracking-[-0.03em] tabular">{value}</span>;
 }
 

@@ -182,3 +182,30 @@ export function classCounts(review: ReviewSummary, startsWithBlack: boolean) {
   });
   return counts;
 }
+
+/**
+ * Rough playing strength shown in one game, per side.
+ * Average centipawn loss (book moves skipped, evals capped at ±10 pawns) maps to a rating,
+ * then short games are pulled toward 1500 because a handful of moves says little.
+ */
+export function estimateRatings(summary: ReviewSummary, startFen: string): { w: number | null; b: number | null } {
+  const whiteFirst = startFen.split(" ")[1] !== "b";
+  const cap = (v: number) => Math.max(-1000, Math.min(1000, v));
+  const loss = { w: [] as number[], b: [] as number[] };
+  summary.classes.forEach((cls, i) => {
+    if (cls === "book") return;
+    const side = (i % 2 === 0) === whiteFirst ? "w" : "b";
+    const before = cap(summary.evals[i]);
+    const after = cap(summary.evals[i + 1]);
+    loss[side].push(Math.max(0, side === "w" ? before - after : after - before));
+  });
+  const rate = (list: number[]) => {
+    if (list.length < 5) return null;
+    const acpl = list.reduce((a, b) => a + b, 0) / list.length;
+    const raw = 3100 * Math.exp(-0.01 * acpl);
+    const weight = list.length / (list.length + 12);
+    const blended = 1500 + (raw - 1500) * weight;
+    return Math.round(Math.max(400, Math.min(2800, blended)) / 25) * 25;
+  };
+  return { w: rate(loss.w), b: rate(loss.b) };
+}

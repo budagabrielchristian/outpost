@@ -32,7 +32,14 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </div>
       <div>
-        <Label htmlFor="password">Password</Label>
+        <div className="flex items-baseline justify-between">
+          <Label htmlFor="password">Password</Label>
+          {mode === "login" && (
+            <Link href="/forgot-password" className="text-xs text-muted hover:text-accent">
+              Forgot password?
+            </Link>
+          )}
+        </div>
         <Input
           id="password"
           name="password"
@@ -59,6 +66,20 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
       <Button type="submit" variant="primary" size="lg" disabled={pending} className="mt-1">
         {pending ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}
       </Button>
+
+      {mode === "signup" && (
+        <p className="text-center text-xs leading-relaxed text-faint">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="text-muted underline-offset-2 hover:underline">
+            terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-muted underline-offset-2 hover:underline">
+            privacy policy
+          </Link>
+          .
+        </p>
+      )}
 
       <p className="text-center text-sm text-muted">
         {mode === "login" ? (

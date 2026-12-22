@@ -10,16 +10,16 @@ import { MoveList } from "@/components/board/MoveList";
 import { Clock, PlayerBar, material } from "@/components/play/parts";
 import { Avatar } from "@/components/shell/Sidebar";
 import { Button, Card, buttonClass } from "@/components/ui";
-import { gameEnd, toPlayed, type PlayedMove } from "@/lib/chess/useGame";
+import { toPlayed, type PlayedMove } from "@/lib/chess/useGame";
 import { useSession } from "@/lib/data/session";
 import { newGameId, useGames } from "@/lib/data/games";
 import { useAddXp, XP } from "@/lib/data/progress";
-import { liveClocks, tcLabel, type LiveGame } from "@/lib/live";
+import { liveClocks, startsWithBlack, tcLabel, type LiveGame } from "@/lib/live";
 import { useSettings } from "@/lib/settings";
 import { playSound } from "@/lib/sounds";
 
-function replay(uci: string[]) {
-  const chess = new Chess();
+function replay(uci: string[], startFen?: string | null) {
+  const chess = new Chess(startFen ?? undefined);
   const moves: PlayedMove[] = [];
   for (const u of uci) {
     try {
@@ -32,7 +32,7 @@ function replay(uci: string[]) {
   return { chess, moves };
 }
 
-export function LiveGameClient({ id }: { id: string }) {
+export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onExit?: () => void; exitLabel?: string } }) {
   const { supabase, userId, profile } = useSession();
   const { settings } = useSettings();
   const { save } = useGames();
@@ -46,7 +46,6 @@ export function LiveGameClient({ id }: { id: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
   const flagged = useRef(false);
-  const reported = useRef(false);
   const savedRef = useRef(false);
 
   const sound = useCallback((n: Parameters<typeof playSound>[0]) => settings.sound && playSound(n, settings.volume), [settings.sound, settings.volume]);
@@ -60,16 +59,41 @@ export function LiveGameClient({ id }: { id: string }) {
 
   useEffect(() => {
     if (!supabase || !userId) return;
+    let stopped = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let live = false; // realtime connected
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch, then realtime updates
     void load();
-    const channel = supabase
-      .channel(`live-${id}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_games", filter: `id=eq.${id}` }, (payload) =>
-        setGame(payload.new as LiveGame),
-      )
-      .subscribe();
+    (async () => {
+      // Give realtime the signed-in token first, or row rules hide the game's updates.
+      const { data } = await supabase.auth.getSession();
+      if (stopped) return;
+      if (data.session) supabase.realtime.setAuth(data.session.access_token);
+      channel = supabase
+        .channel(`live-${id}`)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_games", filter: `id=eq.${id}` }, (payload) =>
+          setGame(payload.new as LiveGame),
+        )
+        .subscribe((status) => {
+          live = status === "SUBSCRIBED";
+          if (live) void load(); // catch up on anything missed while connecting
+        });
+    })();
+    // Backup: check the game every few seconds (often when realtime is down), and when the tab or network comes back.
+    let ticks = 0;
+    const poll = setInterval(() => {
+      ticks++;
+      if (document.visibilityState === "visible" && (!live || ticks % 4 === 0)) void load();
+    }, 2500);
+    const refresh = () => document.visibilityState === "visible" && void load();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
     return () => {
-      void supabase.removeChannel(channel);
+      stopped = true;
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [supabase, userId, id, load]);
 
@@ -84,12 +108,13 @@ export function LiveGameClient({ id }: { id: string }) {
       .then(({ data }) => setNames((n) => ({ ...n, ...Object.fromEntries((data ?? []).map((p) => [p.id, p.display_name])) })));
   }, [supabase, game, names]);
 
-  const { chess, moves } = useMemo(() => replay(game?.moves ?? []), [game?.moves]);
+  const startFen = game?.start_fen ?? null;
+  const { chess, moves } = useMemo(() => replay(game?.moves ?? [], startFen), [game?.moves, startFen]);
   const myColor = game ? (game.white_id === userId ? "w" : game.black_id === userId ? "b" : null) : null;
   const turn = chess.turn();
   const active = game?.status === "active";
   const shownPly = view ?? moves.length;
-  const fen = shownPly === 0 ? new Chess().fen() : moves[shownPly - 1].fen;
+  const fen = shownPly === 0 ? new Chess(startFen ?? undefined).fen() : moves[shownPly - 1].fen;
   const lastMove: [Square, Square] | null = shownPly > 0 ? [moves[shownPly - 1].from, moves[shownPly - 1].to] : null;
 
   // Sound for each new move.
@@ -132,20 +157,18 @@ export function LiveGameClient({ id }: { id: string }) {
       const ply = game.moves.length;
       setView(null);
       setGame({ ...game, moves: [...game.moves, uci], last_move_at: new Date().toISOString() }); // optimistic
-      const { error } = await supabase.rpc("play_live_move", { game: id, uci, ply });
-      if (error) {
-        setError(error.message);
+      const res = await fetch(`/api/live/${id}/move`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ uci, ply }),
+      }).catch(() => null);
+      if (!res?.ok) {
+        const err = res ? ((await res.json().catch(() => ({}))) as { error?: string }).error : "No connection. Try again.";
+        setError(err ?? "That move didn't go through.");
         void load();
         return false;
       }
-      // Report a finished position.
-      const full = new Chess();
-      for (const u of [...game.moves, uci]) full.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
-      const end = gameEnd(full);
-      if (end && !reported.current) {
-        reported.current = true;
-        await supabase.rpc("finish_live_game", { game: id, kind: end.reason, claimed: end.result });
-      }
+      void load();
       return true;
     },
     [supabase, game, myColor, chess, id, load],
@@ -166,9 +189,13 @@ export function LiveGameClient({ id }: { id: string }) {
     savedRef.current = true;
     const opp = myColor === "w" ? game.black_id : game.white_id;
     const score = game.result === "1/2-1/2" ? 0.5 : (game.result === "1-0") === (myColor === "w") ? 1 : 0;
-    const pgn = new Chess();
+    const pgn = new Chess(game.start_fen ?? undefined);
     for (const m of moves) pgn.move(m.san);
-    pgn.setHeader("Event", "Outpost live game");
+    pgn.setHeader("Event", game.lesson_id ? "Outpost lesson game" : "Outpost live game");
+    if (game.start_fen) {
+      pgn.setHeader("SetUp", "1");
+      pgn.setHeader("FEN", game.start_fen);
+    }
     pgn.setHeader("Date", new Date(game.created_at).toISOString().slice(0, 10).replace(/-/g, "."));
     pgn.setHeader("White", names[game.white_id ?? ""] ?? "White");
     pgn.setHeader("Black", names[game.black_id ?? ""] ?? "Black");
@@ -237,7 +264,7 @@ export function LiveGameClient({ id }: { id: string }) {
   const savedId = typeof window !== "undefined" ? sessionStorage.getItem(`outpost.live.saved.${game.id}`) : null;
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8 lg:flex-row lg:items-start">
+    <div className={`flex flex-col gap-6 lg:flex-row lg:items-start ${embedded ? "" : "mx-auto max-w-[1400px] p-4 md:p-8"}`}>
       <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-12rem))] flex-1 lg:mx-0">
         {bar(topColor)}
         <Board
@@ -258,7 +285,7 @@ export function LiveGameClient({ id }: { id: string }) {
             {nameOf("w")} vs {nameOf("b")}
           </p>
           <p className="text-xs text-muted">
-            Live · {tcLabel(game)}
+            {game.lesson_id ? "Lesson game" : "Live"} · {tcLabel(game)}
             {!myColor && " · spectating"}
           </p>
         </div>
@@ -285,9 +312,17 @@ export function LiveGameClient({ id }: { id: string }) {
                       <Microscope size={14} /> Review
                     </Link>
                   )}
-                  <Link href="/live" className={buttonClass("secondary", "sm")}>
-                    Lobby
-                  </Link>
+                  {embedded ? (
+                    embedded.onExit && (
+                      <Button size="sm" onClick={embedded.onExit}>
+                        {embedded.exitLabel ?? "Back"}
+                      </Button>
+                    )
+                  ) : (
+                    <Link href="/live" className={buttonClass("secondary", "sm")}>
+                      Lobby
+                    </Link>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -307,7 +342,14 @@ export function LiveGameClient({ id }: { id: string }) {
         </AnimatePresence>
 
         <div className="flex min-h-[140px] flex-1 flex-col lg:min-h-0">
-          <MoveList moves={moves} ply={shownPly} startMoveNumber={1} startsWithBlack={false} onSelect={(p) => setView(p >= moves.length ? null : p)} emptyText="White to move. Good luck!" />
+          <MoveList
+            moves={moves}
+            ply={shownPly}
+            startMoveNumber={startFen ? Number(startFen.split(" ")[5]) || 1 : 1}
+            startsWithBlack={startsWithBlack(game)}
+            onSelect={(p) => setView(p >= moves.length ? null : p)}
+            emptyText={`${startsWithBlack(game) ? "Black" : "White"} to move. Good luck!`}
+          />
         </div>
 
         <div className="flex items-center gap-1 border-t border-line p-2">

@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { NEW_RATING, type Rating } from "@/lib/rating";
 import { useSession } from "./session";
-import { readLocal, useSynced, writeLocal } from "./synced";
+import { readLocal, removeLocal, useSynced, writeLocal } from "./synced";
 
 /* ───────────────────────── ratings ───────────────────────── */
 
@@ -49,6 +49,19 @@ export function useAddXp() {
     },
     [supabase, userId],
   );
+}
+
+/** On first sign-in, move this week's guest XP to the account (and the group league). */
+export async function adoptGuestXp(supabase: import("@supabase/supabase-js").SupabaseClient, userId: string) {
+  const key = `xp.${isoWeek()}`;
+  const guest = readLocal<number>("guest", key)?.v ?? 0;
+  if (guest <= 0 || readLocal<number>(userId, key)) return;
+  writeLocal(userId, key, guest);
+  removeLocal("guest", key);
+  window.dispatchEvent(new CustomEvent("outpost:xp", { detail: 0 }));
+  for (let left = Math.round(guest); left > 0; left -= 100) {
+    await supabase.rpc("add_xp", { amount: Math.min(100, left) });
+  }
 }
 
 export function weeklyXpLocal(owner: string) {

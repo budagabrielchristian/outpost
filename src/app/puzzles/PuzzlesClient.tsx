@@ -260,7 +260,7 @@ export function PuzzlesClient() {
           </motion.div>
         </div>
 
-        <div className="flex w-full flex-col gap-4 lg:sticky lg:top-8 lg:w-[360px] lg:shrink-0">
+        <div className="stagger flex w-full flex-col gap-4 lg:sticky lg:top-8 lg:w-[360px] lg:shrink-0">
           <Card className="p-1">
             <div className="grid grid-cols-3 gap-1">
               {(
@@ -273,11 +273,15 @@ export function PuzzlesClient() {
                 <button
                   key={id}
                   onClick={() => setMode(id)}
-                  className={`relative flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm transition-colors ${
+                  className={`relative flex items-center justify-center gap-1.5 rounded-[10px] py-2 text-sm transition-colors duration-200 ${
                     mode === id ? "text-text" : "text-muted hover:text-text"
                   }`}
                 >
-                  {mode === id && <motion.span layoutId="pz-mode" className="absolute inset-0 rounded-lg bg-surface-2 ring-1 ring-line" />}
+                  {mode === id && <motion.span
+                      layoutId="pz-mode"
+                      className="absolute inset-0 rounded-[10px] border border-line-strong bg-surface-2 shadow-[inset_0_1px_0_rgb(255_246_232/0.06)]"
+                      transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                    />}
                   <Icon size={14} className="relative" />
                   <span className="relative">{label}</span>
                 </button>
@@ -292,8 +296,10 @@ export function PuzzlesClient() {
                   <button
                     key={t.id}
                     onClick={() => setTheme(t.id)}
-                    className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                      theme === t.id ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
+                    className={`btn rounded-lg border px-2.5 py-1 text-xs ${
+                      theme === t.id
+                        ? "border-accent/50 bg-accent-soft text-accent shadow-[0_0_16px_-6px_var(--accent-glow)]"
+                        : "border-line text-muted hover:border-line-strong hover:text-text"
                     }`}
                   >
                     {t.label}

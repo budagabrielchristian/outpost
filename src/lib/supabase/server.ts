@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { cache } from "react";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "./config";
 
@@ -32,6 +33,9 @@ export type Profile = {
   invite_code: string | null;
   rating: number;
   created_at: string;
+  username: string | null;
+  bio: string | null;
+  avatar_url: string | null;
 };
 
 export type Viewer = {
@@ -42,6 +46,8 @@ export type Viewer = {
 /** The signed-in user and their profile, or null for guests. Cached per request. */
 export const getViewer = cache(async (): Promise<Viewer> => {
   if (!isSupabaseConfigured) return null;
+  // The auth library reads the clock (token expiry); mark this as per-request work first.
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },

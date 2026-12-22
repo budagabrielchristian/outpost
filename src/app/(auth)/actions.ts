@@ -57,3 +57,31 @@ export async function signOut() {
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+export async function requestPasswordReset(_: FormState, formData: FormData): Promise<FormState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Enter your email." };
+  const origin = (await headers()).get("origin") ?? "";
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/reset-password` });
+  // Same answer whether or not the email has an account, so the form can't be used to look up members.
+  if (error && !/rate|limit/i.test(error.message)) console.warn("password reset", error.message);
+  if (error && /rate|limit/i.test(error.message)) return { error: "Too many emails were sent. Wait a few minutes and try again." };
+  return { message: `If ${email} has an account, a link to choose a new password is on its way.` };
+}
+
+export async function updatePassword(_: FormState, formData: FormData): Promise<FormState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "The reset link has expired. Ask for a new one." };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  redirect("/account?password=updated");
+}

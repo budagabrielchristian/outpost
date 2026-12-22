@@ -4,18 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Square } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Check,
-  FileUp,
-  RefreshCcw,
-  RotateCcw,
-  Cpu,
-} from "lucide-react";
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Check, FileUp, RefreshCcw, RotateCcw, Cpu } from "lucide-react";
 import { EvalBar } from "@/components/review/EvalViz";
 import { EngineLines, useEngineLines } from "@/components/review/EngineLines";
 import { lineScore } from "@/lib/engine/engine";
@@ -23,6 +12,7 @@ import { Board, type Arrow, type Orientation } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
 import { useGame } from "@/lib/chess/useGame";
 import { Button, Card } from "@/components/ui";
+import { useGames } from "@/lib/data/games";
 
 export function AnalysisBoard() {
   const game = useGame();
@@ -44,7 +34,13 @@ export function AnalysisBoard() {
   }, [params, loadFen, loadPgn]);
   const score = lines[0] ? lineScore(lines[0]) : 0;
   const best: Arrow[] = lines[0]?.pv[0]
-    ? [{ from: lines[0].pv[0].slice(0, 2) as Square, to: lines[0].pv[0].slice(2, 4) as Square, color: "blue" }]
+    ? [
+        {
+          from: lines[0].pv[0].slice(0, 2) as Square,
+          to: lines[0].pv[0].slice(2, 4) as Square,
+          color: "blue",
+        },
+      ]
     : [];
 
   const { goTo, ply } = game;
@@ -76,18 +72,14 @@ export function AnalysisBoard() {
     <div className="mx-auto flex max-w-[1400px] flex-col gap-6 p-4 md:p-8 lg:flex-row lg:items-start">
       {/* Board column */}
       <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-7rem))] flex-1 lg:mx-0">
-        {white && (
-          <PlayerTag name={orientation === "white" ? black : white} elo={orientation === "white" ? game.headers.BlackElo : game.headers.WhiteElo} />
-        )}
+        {white && <PlayerTag name={orientation === "white" ? black : white} elo={orientation === "white" ? game.headers.BlackElo : game.headers.WhiteElo} />}
         <div className="flex gap-2.5">
           {engineOn && <EvalBar score={score} flipped={orientation === "black"} />}
           <div className="min-w-0 flex-1">
             <Board fen={game.fen} orientation={orientation} lastMove={game.lastMove} onMove={game.move} shapes={best} />
           </div>
         </div>
-        {white && (
-          <PlayerTag name={orientation === "white" ? white : black} elo={orientation === "white" ? game.headers.WhiteElo : game.headers.BlackElo} />
-        )}
+        {white && <PlayerTag name={orientation === "white" ? white : black} elo={orientation === "white" ? game.headers.WhiteElo : game.headers.BlackElo} />}
       </div>
 
       {/* Side panel */}
@@ -95,15 +87,13 @@ export function AnalysisBoard() {
         <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
           <div>
             <h1 className="text-[15px] font-semibold tracking-tight">Analysis board</h1>
-            <p className="text-xs text-muted">
-              {game.status ?? (game.turn === "w" ? "White to move" : "Black to move")}
-            </p>
+            <p className="text-xs text-muted">{game.status ?? (game.turn === "w" ? "White to move" : "Black to move")}</p>
           </div>
           <div className="flex gap-1">
             <IconButton label="Engine" onClick={() => setEngineOn((v) => !v)} active={engineOn}>
               <Cpu size={16} />
             </IconButton>
-            <IconButton label="Import PGN or FEN" onClick={() => setImportOpen((v) => !v)} active={importOpen}>
+            <IconButton label="Load a game, PGN or FEN" onClick={() => setImportOpen((v) => !v)} active={importOpen}>
               <FileUp size={16} />
             </IconButton>
             <IconButton label="Flip board (F)" onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}>
@@ -125,6 +115,9 @@ export function AnalysisBoard() {
               className="overflow-hidden border-b border-line"
             >
               <ImportForm
+                onPick={(pgn) => {
+                  if (game.loadPgn(pgn)) setImportOpen(false);
+                }}
                 onImport={(text) => {
                   const ok = text.includes("/") && !text.includes("[") && !/\d\./.test(text) ? game.loadFen(text) : game.loadPgn(text);
                   if (ok) setImportOpen(false);
@@ -140,19 +133,19 @@ export function AnalysisBoard() {
             <EngineLines
               fen={game.fen}
               lines={lines}
-              onPlay={(u) => game.move({ from: u.slice(0, 2) as Square, to: u.slice(2, 4) as Square, promotion: (u[4] as "q") || undefined })}
+              onPlay={(u) =>
+                game.move({
+                  from: u.slice(0, 2) as Square,
+                  to: u.slice(2, 4) as Square,
+                  promotion: (u[4] as "q") || undefined,
+                })
+              }
             />
           </div>
         )}
 
         <div className="flex min-h-[220px] flex-1 flex-col lg:min-h-0">
-          <MoveList
-            moves={game.moves}
-            ply={game.ply}
-            startMoveNumber={game.startMoveNumber}
-            startsWithBlack={game.startsWithBlack}
-            onSelect={game.goTo}
-          />
+          <MoveList moves={game.moves} ply={game.ply} startMoveNumber={game.startMoveNumber} startsWithBlack={game.startsWithBlack} onSelect={game.goTo} />
         </div>
 
         <div className="grid grid-cols-4 gap-1 border-t border-line p-2">
@@ -192,17 +185,7 @@ function PlayerTag({ name, elo }: { name?: string; elo?: string }) {
   );
 }
 
-function IconButton({
-  children,
-  label,
-  onClick,
-  active,
-}: {
-  children: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  active?: boolean;
-}) {
+function IconButton({ children, label, onClick, active }: { children: React.ReactNode; label: string; onClick: () => void; active?: boolean }) {
   return (
     <button
       title={label}
@@ -217,17 +200,7 @@ function IconButton({
   );
 }
 
-function NavButton({
-  children,
-  label,
-  onClick,
-  disabled,
-}: {
-  children: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
+function NavButton({ children, label, onClick, disabled }: { children: React.ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       title={label}
@@ -241,35 +214,67 @@ function NavButton({
   );
 }
 
-function ImportForm({ onImport }: { onImport: (text: string) => boolean }) {
+function ImportForm({ onImport, onPick }: { onImport: (text: string) => boolean; onPick: (pgn: string) => void }) {
   const [text, setText] = useState("");
   const [error, setError] = useState(false);
+  const { games } = useGames();
   return (
-    <form
-      className="flex flex-col gap-2 p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const ok = onImport(text.trim());
-        setError(!ok);
-        if (ok) setText("");
-      }}
-    >
-      <textarea
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setError(false);
+    <>
+      {games.length > 0 && (
+        <div className="border-b border-line p-3">
+          <p className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.14em] text-faint">Your games</p>
+          <div className="-mx-1 max-h-44 overflow-y-auto">
+            {games.slice(0, 20).map((g) => (
+              <button
+                key={g.id}
+                onClick={() => onPick(g.pgn)}
+                className="flex w-full items-center gap-2.5 rounded-md px-1 py-1.5 text-left text-sm hover:bg-surface-2"
+              >
+                <span
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded text-[11px] font-bold ${
+                    g.result === "win" ? "bg-success/15 text-success" : g.result === "loss" ? "bg-danger/15 text-danger" : "bg-surface-3 text-muted"
+                  }`}
+                >
+                  {g.result === "win" ? "W" : g.result === "loss" ? "L" : "D"}
+                </span>
+                <span className="min-w-0 flex-1 truncate">vs {g.opponentName}</span>
+                <span className="shrink-0 text-xs text-faint">
+                  {new Date(g.createdAt).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <form
+        className="flex flex-col gap-2 p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const ok = onImport(text.trim());
+          setError(!ok);
+          if (ok) setText("");
         }}
-        placeholder="Paste a PGN (e.g. from Lichess) or a FEN"
-        rows={5}
-        className="w-full resize-none rounded-lg border border-line bg-surface-2 p-3 font-mono text-xs text-text placeholder:text-faint focus:border-accent focus:outline-none"
-      />
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-danger">{error ? "That PGN or FEN couldn't be read." : ""}</span>
-        <Button type="submit" variant="primary" size="sm" disabled={!text.trim()}>
-          Import
-        </Button>
-      </div>
-    </form>
+      >
+        <textarea
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(false);
+          }}
+          placeholder="Paste a PGN (e.g. from Lichess) or a FEN"
+          rows={5}
+          className="w-full resize-none rounded-lg border border-line bg-surface-2 p-3 font-mono text-xs text-text placeholder:text-faint focus:border-accent focus:outline-none"
+        />
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-danger">{error ? "That PGN or FEN couldn't be read." : ""}</span>
+          <Button type="submit" variant="primary" size="sm" disabled={!text.trim()}>
+            Import
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }

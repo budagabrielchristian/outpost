@@ -16,7 +16,12 @@ export type LiveGame = {
   reason: string | null;
   draw_offer: string | null;
   created_at: string;
+  /** Set when the game started from a position (lesson games). */
+  start_fen?: string | null;
+  lesson_id?: string | null;
 };
+
+export const startsWithBlack = (g: Pick<LiveGame, "start_fen">) => (g.start_fen ?? "").split(" ")[1] === "b";
 
 export const LIVE_TIME_CONTROLS = [
   { label: "3 + 2", initial: 180_000, inc: 2_000 },
@@ -35,7 +40,7 @@ export function tcLabel(g: Pick<LiveGame, "initial_ms" | "increment_ms">) {
 /** Remaining time for both sides right now (the side to move is ticking). */
 export function liveClocks(g: LiveGame, now: number, serverOffset = 0) {
   const n = g.moves.length;
-  const whiteTurn = n % 2 === 0;
+  const whiteTurn = (n % 2 === 0) !== startsWithBlack(g);
   let w = g.white_ms;
   let b = g.black_ms;
   if (g.status === "active" && g.initial_ms > 0 && n >= 2 && g.last_move_at) {

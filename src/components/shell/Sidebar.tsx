@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
+  ChevronRight,
+  Menu,
+  X,
   BookOpen,
   FileSearch,
+  GraduationCap,
   Home,
   Radio,
   Trophy,
@@ -36,7 +41,7 @@ const MORE: NavItem[] = [
 ];
 
 type Props = {
-  viewer: { name: string; role: "student" | "coach" } | null;
+  viewer: { name: string; role: "student" | "coach"; avatar?: string | null } | null;
   authEnabled: boolean;
 };
 
@@ -52,12 +57,13 @@ export function Sidebar(props: Props) {
 export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathname: string }) {
   const items: NavItem[] = [...MAIN];
   if (viewer?.role === "coach") items.push({ href: "/students", label: "Students", icon: Users });
+  if (viewer) items.push({ href: "/lessons", label: "Lessons", icon: GraduationCap });
 
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface/40 px-3 py-5 md:flex">
-        <Link href="/" className="mb-8 px-3">
+      <aside className="glass sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 md:flex">
+        <Link href="/" className="mb-8 px-3 transition-opacity hover:opacity-80">
           <Logo />
         </Link>
 
@@ -65,7 +71,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
           {items.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
-          <p className="mb-1 mt-5 px-3 text-[11px] font-medium uppercase tracking-wider text-faint">Compete & improve</p>
+          <p className="mb-1.5 mt-6 px-3 text-[10.5px] font-medium uppercase tracking-[0.14em] text-faint">Compete & improve</p>
           {MORE.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
@@ -79,9 +85,9 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
           {viewer ? (
             <Link
               href="/account"
-              className="mt-2 flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 transition-colors hover:border-line-strong"
+              className="card card-hover mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5"
             >
-              <Avatar name={viewer.name} />
+              <Avatar name={viewer.name} src={viewer.avatar} />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{viewer.name}</span>
                 <span className="block text-xs capitalize text-muted">{viewer.role}</span>
@@ -89,46 +95,181 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
             </Link>
           ) : (
             authEnabled && (
-              <NavLink item={{ href: "/login", label: "Sign in", icon: LogIn }} active={isActive(pathname, "/login")} />
+              <div className="card mt-2 rounded-xl p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent-glow)]" /> Playing as a guest
+                </p>
+                <p className="mt-1 text-[11px] leading-snug text-muted">Progress stays in this browser only.</p>
+                <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                  <Link href="/signup" className="btn btn-primary rounded-lg px-2 py-1.5 text-center text-xs font-medium">
+                    Sign up
+                  </Link>
+                  <Link
+                    href="/login"
+                    className={`btn btn-secondary flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs ${isActive(pathname, "/login") ? "border-accent/40" : ""}`}
+                  >
+                    <LogIn size={12} /> Sign in
+                  </Link>
+                </div>
+              </div>
             )
           )}
+          <p className="mt-3 px-3 text-[11px] text-faint">
+            <Link href="/privacy" className="hover:text-muted">
+              Privacy
+            </Link>
+            {" · "}
+            <Link href="/terms" className="hover:text-muted">
+              Terms
+            </Link>
+          </p>
         </div>
       </aside>
 
       {/* Mobile top bar + bottom tabs */}
-      <div className="fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur md:hidden">
+      <div className="glass fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line px-4 md:hidden">
         <Link href="/">
           <Logo />
         </Link>
-        <div className="flex items-center gap-4">
-          {MORE.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link key={item.href} href={item.href} aria-label={item.label} className={isActive(pathname, item.href) ? "text-accent" : "text-muted"}>
-                <Icon size={18} />
-              </Link>
-            );
-          })}
-          <Link href="/settings" className="text-muted" aria-label="Settings">
-            <Settings size={18} />
+        {viewer ? (
+          <Link href="/account" aria-label="Your account" className="flex items-center gap-2 rounded-xl py-1 pl-2 pr-1 transition-colors hover:bg-surface-2/60">
+            <span className="max-w-[9rem] truncate text-xs text-muted">{viewer.name.split(" ")[0]}</span>
+            <Avatar name={viewer.name} src={viewer.avatar} size={28} />
           </Link>
-        </div>
+        ) : authEnabled ? (
+          <Link href="/login" className="btn btn-secondary flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs">
+            <LogIn size={13} /> Sign in
+          </Link>
+        ) : null}
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {items.slice(0, 5).map((item) => {
-          const active = isActive(pathname, item.href);
+      <MobileTabs items={items} pathname={pathname} viewer={viewer} authEnabled={authEnabled} />
+    </>
+  );
+}
+
+/** Bottom tabs on small screens: the first four pages, and "More" for everything else. */
+function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]; pathname: string } & Props) {
+  const [open, setOpen] = useState(false);
+  const tabs = items.slice(0, 4);
+  const rest = [...items.slice(4), ...MORE, { href: "/settings", label: "Settings", icon: Settings }];
+  const moreActive = rest.some((i) => isActive(pathname, i.href)) || isActive(pathname, "/account");
+
+  // Close the sheet after moving to another page, and with Escape.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const tab = (active: boolean) => `relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] transition-colors ${active ? "text-accent" : "text-muted"}`;
+  const marker = (
+    <motion.span
+      layoutId="tab-active"
+      className="absolute top-0 h-[2px] w-8 rounded-full bg-accent shadow-[0_0_12px_var(--accent-glow)]"
+      transition={{ type: "spring", stiffness: 500, damping: 40 }}
+    />
+  );
+
+  return (
+    <>
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div
+              key="shade"
+              className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] md:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+            />
+            <motion.div
+              key="sheet"
+              role="dialog"
+              aria-label="More pages"
+              className="card fixed inset-x-2 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-40 max-h-[70dvh] overflow-y-auto rounded-2xl p-2 md:hidden"
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            >
+              {viewer ? (
+                <Link href="/account" className="mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-2/60">
+                  <Avatar name={viewer.name} src={viewer.avatar} size={38} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{viewer.name}</span>
+                    <span className="block text-xs text-muted">
+                      <span className="capitalize">{viewer.role}</span> · profile, picture and account
+                    </span>
+                  </span>
+                  <ChevronRight size={16} className="text-faint" />
+                </Link>
+              ) : (
+                authEnabled && (
+                  <div className="mb-1 grid grid-cols-2 gap-1.5 p-1.5">
+                    <Link href="/signup" className="btn btn-primary rounded-lg px-2 py-2 text-center text-sm font-medium">
+                      Sign up
+                    </Link>
+                    <Link href="/login" className="btn btn-secondary flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm">
+                      <LogIn size={14} /> Sign in
+                    </Link>
+                  </div>
+                )
+              )}
+              <div className="grid grid-cols-2 gap-1 border-t border-line pt-1">
+                {rest.map((item, i) => {
+                  const Icon = item.icon;
+                  const active = isActive(pathname, item.href);
+                  return (
+                    <motion.div key={item.href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i }}>
+                      <Link
+                        href={item.href}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm transition-colors ${active ? "bg-surface-2 font-medium text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"}`}
+                      >
+                        <Icon size={17} className={active ? "text-accent" : ""} />
+                        {item.label}
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </div>
+              <p className="px-3 pb-1 pt-2 text-[11px] text-faint">
+                <Link href="/privacy" className="hover:text-muted">
+                  Privacy
+                </Link>
+                {" · "}
+                <Link href="/terms" className="hover:text-muted">
+                  Terms
+                </Link>
+              </p>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <nav className="glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
+        {tabs.map((item) => {
+          const active = !open && isActive(pathname, item.href);
           const Icon = item.icon;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] ${active ? "text-accent" : "text-muted"}`}
-            >
+            <Link key={item.href} href={item.href} className={tab(active)}>
+              {active && marker}
               <Icon size={19} strokeWidth={active ? 2.2 : 1.8} />
               {item.label}
             </Link>
           );
         })}
+        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className={tab(open || moreActive)}>
+          {(open || moreActive) && marker}
+          {open ? <X size={19} strokeWidth={2.2} /> : <Menu size={19} strokeWidth={moreActive ? 2.2 : 1.8} />}
+          More
+        </button>
       </nav>
     </>
   );
@@ -139,25 +280,29 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
       href={item.href}
-      className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-        active ? "text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
+      className={`group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-colors duration-200 ${
+        active ? "font-medium text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
       }`}
     >
       {active && (
         <motion.span
           layoutId="nav-active"
-          className="absolute inset-0 rounded-lg bg-surface-2"
+          className="absolute inset-0 rounded-[10px] border border-line bg-surface-2 shadow-[inset_0_1px_0_rgb(255_246_232/0.05)]"
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
       )}
       {active && (
         <motion.span
           layoutId="nav-accent"
-          className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent"
+          className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-accent shadow-[0_0_12px_var(--accent-glow)]"
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
       )}
-      <Icon size={17} strokeWidth={active ? 2.2 : 1.8} className={`relative ${active ? "text-accent" : ""}`} />
+      <Icon
+        size={17}
+        strokeWidth={active ? 2.2 : 1.8}
+        className={`relative transition-transform duration-300 ease-out-expo ${active ? "text-accent" : "group-hover:translate-x-0.5"}`}
+      />
       <span className="relative">{item.label}</span>
       {item.soon && (
         <span className="relative ml-auto rounded-full border border-line px-1.5 py-px text-[10px] uppercase tracking-wide text-faint">
@@ -168,7 +313,19 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-export function Avatar({ name, size = 30 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 30, src }: { name: string; size?: number; src?: string | null }) {
+  if (src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- user pictures come from Supabase Storage
+      <img
+        src={src}
+        alt={name}
+        width={size}
+        height={size}
+        className="shrink-0 rounded-[30%] border border-line object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
   const initials = name
     .split(/\s+/)
     .map((p) => p[0])
@@ -177,7 +334,7 @@ export function Avatar({ name, size = 30 }: { name: string; size?: number }) {
     .toUpperCase();
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent"
+      className="grid shrink-0 place-items-center rounded-[30%] border border-accent/25 bg-accent-soft font-semibold text-accent"
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {initials || <LogoMark size={size * 0.5} />}

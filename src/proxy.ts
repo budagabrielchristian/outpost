@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/config";
 
-const PROTECTED = ["/students", "/account"];
+const PROTECTED = ["/students", "/account", "/lessons"];
 
 /** Keeps the Supabase session fresh and sends guests away from signed-in pages. */
 export async function proxy(request: NextRequest) {

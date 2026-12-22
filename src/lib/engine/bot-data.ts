@@ -116,6 +116,48 @@ export const BOTS: Bot[] = [
   },
 ];
 
+/* ───────── generated opponents: "Play my level" and league rivals ───────── */
+
+const RIVAL_NAMES = ["Mira", "Tomas", "Anya", "Felix", "Sana", "Bruno", "Lena", "Omar", "Ivo", "Clara", "Rafa", "Noor", "Emil", "Juno", "Kai", "Petra", "Dario", "Hana", "Luca", "Zora"];
+const STYLES: BotStyle[] = ["balanced", "aggressive", "solid", "tricky", "positional"];
+
+/** id "lv-<rating>-<n>": an opponent at an exact rating. n picks the name, style and color. */
+export function levelBotId(rating: number, n: number) {
+  return `lv-${Math.round(Math.max(300, Math.min(2800, rating)) / 10) * 10}-${n}`;
+}
+
+const SURNAMES = ["Kovač", "Weber", "Moreno", "Ricci", "Lefèvre", "Nowak", "de Vries", "Szabó", "Costa", "Lind", "Horák", "Pappas", "Marić", "Byrne", "Gruber", "Petrov", "Ilić", "Bondar", "Hughes", "Carter"];
+
+/** A full name: first name from n, surname from n too, so the same n is always the same person. */
+export function rivalName(n: number) {
+  const k = ((n % RIVAL_NAMES.length) + RIVAL_NAMES.length) % RIVAL_NAMES.length;
+  const s = ((Math.floor(n / RIVAL_NAMES.length) * 7 + k * 3) % SURNAMES.length + SURNAMES.length) % SURNAMES.length;
+  return `${RIVAL_NAMES[k]} ${SURNAMES[s]}`;
+}
+
+function levelBot(id: string): Bot | null {
+  const m = /^lv-(\d{3,4})-(\d{1,3})$/.exec(id);
+  if (!m) return null;
+  const rating = Math.max(300, Math.min(2800, Number(m[1])));
+  const n = Number(m[2]);
+  const name = rivalName(n);
+  return {
+    id,
+    name,
+    rating,
+    style: STYLES[n % STYLES.length],
+    tagline: "Plays right around your level.",
+    hue: (n * 47 + 20) % 360,
+    greeting: `Hi, I'm ${name.split(" ")[0]}. Good luck!`,
+    onWin: "Close one. Rematch?",
+    onLoss: "Well played. You earned that.",
+  };
+}
+
+export function isBotId(id: string | null | undefined): id is string {
+  return !!id && (BOTS.some((b) => b.id === id) || !!levelBot(id));
+}
+
 export function getBot(id: string) {
-  return BOTS.find((b) => b.id === id) ?? BOTS[0];
+  return BOTS.find((b) => b.id === id) ?? levelBot(id) ?? BOTS[0];
 }

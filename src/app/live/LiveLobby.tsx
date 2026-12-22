@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Radio, Swords, X } from "lucide-react";
-import { Button, Card, buttonClass } from "@/components/ui";
+import { Button, Card, PageHeader, buttonClass } from "@/components/ui";
 import { Avatar } from "@/components/shell/Sidebar";
 import { useSession } from "@/lib/data/session";
 import { LIVE_TIME_CONTROLS, tcLabel, type LiveGame } from "@/lib/live";
@@ -28,6 +28,7 @@ export function LiveLobby() {
       .from("live_games")
       .select("*")
       .in("status", ["waiting", "active"])
+      .is("lesson_id", null)
       .order("created_at", { ascending: false })
       .limit(50);
     setGames((data ?? []) as LiveGame[]);
@@ -119,10 +120,9 @@ export function LiveLobby() {
 
   return (
     <div className="mx-auto max-w-5xl p-5 md:p-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Live</h1>
-      <p className="mt-1 text-sm text-muted">Challenge your training partners to a real-time game.</p>
+      <PageHeader eyebrow="Live" title="Play your group" subtitle="Challenge your training partners to a real-time game." />
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-[320px_1fr] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[320px_1fr] lg:items-start">
         <Card className="p-5">
           <h2 className="font-semibold">New challenge</h2>
           <p className="mt-4 text-xs font-medium text-muted">Time control</p>

@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "outpost",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // Next.js needs Node APIs
+    "nodejs_compat",
+    // Server fetches only reach the public internet
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Must match "name" above
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "outpost"
+    }
+  ],
+  "observability": { "enabled": true }
+}

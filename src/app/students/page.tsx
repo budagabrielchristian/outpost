@@ -4,8 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
 import { createClient, getViewer, type Profile } from "@/lib/supabase/server";
-import { Button, Card, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader, buttonClass } from "@/components/ui";
 import { Avatar } from "@/components/shell/Sidebar";
+import { PlayingNowBadge } from "@/components/play/WatchLive";
 import { CopyCode } from "../account/forms";
 import { removeStudent } from "../account/actions";
 import { AssignForm } from "./AssignForm";
@@ -28,6 +29,7 @@ async function StudentsContent() {
   return (
     <div className="mx-auto max-w-4xl p-5 md:p-10">
       <PageHeader
+        eyebrow="Coach"
         title="Students"
         subtitle={`${students.length} ${students.length === 1 ? "student" : "students"} in your group`}
       >
@@ -50,28 +52,36 @@ async function StudentsContent() {
         </Card>
       ) : (
         <Card className="divide-y divide-line">
-          <div className="grid grid-cols-[1fr_6rem_8rem_5rem] px-5 py-3 text-xs font-medium uppercase tracking-wide text-faint">
+          <div className="grid grid-cols-[1fr_6rem_8rem_auto] px-5 py-3 text-xs font-medium uppercase tracking-wide text-faint">
             <span>Student</span>
             <span className="text-right">Rating</span>
             <span className="text-right">Joined</span>
             <span />
           </div>
           {students.map((s) => (
-            <div key={s.id} className="grid grid-cols-[1fr_6rem_8rem_5rem] items-center px-5 py-3.5">
-              <Link href={`/students/${s.id}`} className="flex min-w-0 items-center gap-3 hover:text-accent">
-                <Avatar name={s.display_name} />
-                <span className="truncate font-medium">{s.display_name}</span>
-              </Link>
+            <div key={s.id} className="grid grid-cols-[1fr_6rem_8rem_auto] items-center px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <Link href={`/students/${s.id}`} className="flex min-w-0 items-center gap-3 hover:text-accent">
+                  <Avatar name={s.display_name} src={s.avatar_url} />
+                  <span className="truncate font-medium">{s.display_name}</span>
+                </Link>
+                <PlayingNowBadge studentId={s.id} />
+              </div>
               <span className="text-right text-sm tabular">{s.rating}</span>
               <span className="text-right text-sm text-muted tabular">
                 {new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
               </span>
-              <form action={removeStudent} className="text-right">
-                <input type="hidden" name="student" value={s.id} />
-                <Button type="submit" variant="ghost" size="sm">
-                  Remove
-                </Button>
-              </form>
+              <div className="flex items-center justify-end gap-1">
+                <Link href={`/students/${s.id}?lesson=1`} className={buttonClass("secondary", "sm")}>
+                  Start lesson
+                </Link>
+                <form action={removeStudent}>
+                  <input type="hidden" name="student" value={s.id} />
+                  <Button type="submit" variant="ghost" size="sm">
+                    Remove
+                  </Button>
+                </form>
+              </div>
             </div>
           ))}
         </Card>

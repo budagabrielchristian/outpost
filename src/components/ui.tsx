@@ -2,16 +2,9 @@ import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes } from "
 
 type Variant = "primary" | "secondary" | "ghost";
 
-const BUTTON: Record<Variant, string> = {
-  primary:
-    "bg-accent text-accent-ink hover:bg-accent-strong shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_6px_18px_-8px_var(--accent)]",
-  secondary: "border border-line bg-surface-2 text-text hover:border-line-strong hover:bg-surface-3",
-  ghost: "text-muted hover:bg-surface-2 hover:text-text",
-};
-
 export function buttonClass(variant: Variant = "secondary", size: "sm" | "md" | "lg" = "md") {
   const sizes = { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-[15px]" };
-  return `inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${sizes[size]} ${BUTTON[variant]}`;
+  return `btn btn-${variant} inline-flex items-center justify-center gap-2 rounded-[10px] font-medium select-none disabled:pointer-events-none disabled:opacity-50 ${sizes[size]}`;
 }
 
 export function Button({
@@ -23,14 +16,18 @@ export function Button({
   return <button className={`${buttonClass(variant, size)} ${className}`} {...props} />;
 }
 
-export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`rounded-xl border border-line bg-surface shadow-card ${className}`} {...props} />;
+/**
+ * A surface. `interactive` lifts it on hover with a glow that follows the cursor;
+ * use it for cards that are links or buttons.
+ */
+export function Card({ className = "", interactive = false, ...props }: HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+  return <div className={`card rounded-2xl ${interactive ? "card-hover spotlight" : ""} ${className}`} {...props} />;
 }
 
-export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement> & { className?: string }) {
   return (
     <input
-      className={`h-10 w-full rounded-lg border border-line bg-surface-2 px-3 text-sm text-text placeholder:text-faint transition-colors focus:border-accent focus:outline-none ${className}`}
+      className={`h-11 w-full rounded-[10px] border border-line bg-surface-2/70 px-3.5 text-sm text-text shadow-[inset_0_1px_2px_rgb(0_0_0/0.15)] placeholder:text-faint transition-[border-color,box-shadow] duration-200 hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] focus:outline-none ${className}`}
       {...props}
     />
   );
@@ -40,14 +37,50 @@ export function Label({ className = "", ...props }: HTMLAttributes<HTMLLabelElem
   return <label className={`mb-1.5 block text-[13px] font-medium text-muted ${className}`} {...props} />;
 }
 
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
+/** Small uppercase label that sits above a heading. */
+export function Eyebrow({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-      </div>
+    <p className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted ${className}`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--accent-glow)]" />
       {children}
+    </p>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  eyebrow,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  eyebrow?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+      <div className="rise">
+        {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
+        <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[34px]">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">{subtitle}</p>}
+      </div>
+      {children && <div className="rise delay-2">{children}</div>}
     </div>
+  );
+}
+
+/** Rounded-square icon tile used in cards and lists. */
+export function IconTile({ children, active = false, className = "" }: { children: React.ReactNode; active?: boolean; className?: string }) {
+  return (
+    <span
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-[background-color,color,border-color,box-shadow] duration-300 ${
+        active
+          ? "border-accent/30 bg-accent-soft text-accent shadow-[0_0_24px_-6px_var(--accent-glow)]"
+          : "border-line bg-surface-2 text-muted"
+      } ${className}`}
+    >
+      {children}
+    </span>
   );
 }

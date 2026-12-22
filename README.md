@@ -19,7 +19,7 @@ Open http://localhost:3000. Without Supabase keys the app runs in **guest mode**
 
 1. Create a free project at https://supabase.com.
 2. In the dashboard, open **SQL Editor → New query**, paste the contents of `supabase/migrations/0001_profiles_and_coaching.sql`, and click **Run**. Then do the same with `0002_training_data.sql` (progress sync, games, assignments, league, live games).
-3. Open **Project Settings → API**. Copy `.env.example` to `.env.local` and fill in the **Project URL** and the **anon public** key.
+3. Open **Project Settings → API**. Copy `.env.example` to `.env.local` and fill in the **Project URL** and the **publishable** key (the Next.js snippet under **Connect** has both).
 4. Restart `npm run dev`.
 5. Sign up in the app with your own email. Then make yourself the coach by running this in the SQL editor:
 

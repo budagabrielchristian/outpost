@@ -1,9 +1,14 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Moon, Sun, Volume2 } from "lucide-react";
 import { Board } from "@/components/board/Board";
-import { Card, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader } from "@/components/ui";
+import { useRatings } from "@/lib/data/progress";
+import { syncAllLocal } from "@/lib/data/synced";
+import { useSession } from "@/lib/data/session";
+import { formatRating, NEW_RATING } from "@/lib/rating";
 import { BOARD_THEMES } from "@/lib/board-themes";
 import { useSettings, type AnimationSpeed } from "@/lib/settings";
 import { useGame } from "@/lib/chess/useGame";
@@ -15,7 +20,7 @@ export function SettingsPanel() {
 
   return (
     <div className="mx-auto max-w-5xl p-5 md:p-10">
-      <PageHeader title="Settings" subtitle="Saved on this device." />
+      <PageHeader eyebrow="Preferences" title="Settings" subtitle="Saved on this device." />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
         <div className="space-y-5">
@@ -105,6 +110,11 @@ export function SettingsPanel() {
               </div>
             </Row>
           </Section>
+
+          <Section title="Progress">
+            <ResetBotRating />
+            <SyncStatus />
+          </Section>
         </div>
 
         <Card className="p-4 lg:sticky lg:top-10">
@@ -115,6 +125,103 @@ export function SettingsPanel() {
           </button>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** Puts the bot rating back to the starting value. Puzzles, XP and games are left alone. */
+function ResetBotRating() {
+  const [ratings, setRatings, loaded] = useRatings();
+  const [confirming, setConfirming] = useState(false);
+  const [done, setDone] = useState(false);
+  const isNew = ratings.bots.games === 0 && ratings.bots.r === NEW_RATING.r;
+
+  function reset() {
+    setRatings((r) => ({ ...r, bots: NEW_RATING }));
+    setConfirming(false);
+    setDone(true);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+      <span>
+        <span className="block text-sm">Bot rating</span>
+        <span className="block text-xs text-muted">
+          {loaded ? (done ? `Reset to ${NEW_RATING.r}.` : `Now ${formatRating(ratings.bots)}. Starts again at ${NEW_RATING.r}; puzzles and XP stay.`) : " "}
+        </span>
+      </span>
+      <AnimatePresence mode="wait" initial={false}>
+        {confirming ? (
+          <motion.div key="confirm" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" className="!border-danger/50 !text-danger" onClick={reset}>
+              Reset rating
+            </Button>
+          </motion.div>
+        ) : (
+          <motion.div key="ask" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <Button size="sm" onClick={() => setConfirming(true)} disabled={!loaded || isNew}>
+              Reset
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+type SyncState = { tone: "ok" | "warn" | "wait"; text: string };
+
+/** Checks, from this browser, that progress reaches the account in Supabase. */
+function SyncStatus() {
+  const { supabase, userId } = useSession();
+  const [state, setState] = useState<SyncState>({ tone: "wait", text: "Checking…" });
+
+  useEffect(() => {
+    let cancelled = false;
+    const set = (s: SyncState) => !cancelled && setState(s);
+    async function check() {
+      if (!supabase) return set({ tone: "warn", text: "Accounts aren't connected in this browser. Refresh the page." });
+      if (userId === undefined) return;
+      if (userId === null) {
+        const { data, error } = await supabase.auth.getSession();
+        return set({
+          tone: "warn",
+          text: error
+            ? `Not signed in here: ${error.message}`
+            : data.session
+              ? "Signed in, but this tab hasn't picked it up. Refresh the page."
+              : "Playing as a guest: progress stays in this browser. Sign in to save it to your account.",
+        });
+      }
+      const write = await supabase
+        .from("user_data")
+        .upsert({ user_id: userId, key: "sync-check", value: { at: new Date().toISOString() }, updated_at: new Date().toISOString() });
+      if (write.error) return set({ tone: "warn", text: `Can't save to your account: ${write.error.message} (${write.error.code ?? "?"})` });
+      await syncAllLocal(supabase, userId);
+      const { count, error } = await supabase.from("user_data").select("key", { count: "exact", head: true }).eq("user_id", userId);
+      if (error) return set({ tone: "warn", text: `Can't read your account: ${error.message}` });
+      set({ tone: "ok", text: `Saving to your account (${(count ?? 1) - 1} items synced).` });
+    }
+    void check();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, userId]);
+
+  return (
+    <div className="flex items-center justify-between gap-4 px-5 py-4">
+      <span className="text-sm">Account sync</span>
+      <span className={`flex items-center gap-2 text-right text-xs ${state.tone === "warn" ? "text-danger" : "text-muted"}`}>
+        <span
+          className={`h-2 w-2 shrink-0 rounded-full ${
+            state.tone === "ok" ? "bg-success shadow-[0_0_8px_var(--success)]" : state.tone === "warn" ? "bg-danger" : "bg-faint"
+          }`}
+        />
+        {state.text}
+      </span>
     </div>
   );
 }

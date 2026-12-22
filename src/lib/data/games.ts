@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
-import { readLocal, writeLocal } from "./synced";
+import { readLocal, removeLocal, writeLocal } from "./synced";
 import type { ReviewSummary } from "@/lib/engine/review";
 
 export type SavedGame = {
@@ -37,28 +37,25 @@ export function useGames() {
 
   useEffect(() => {
     if (userId === undefined) return;
+    // First sign-in on this browser: move games played as a guest to the account.
+    if (userId && listLocalGames(userId).length === 0) {
+      const guest = listLocalGames(null);
+      if (guest.length > 0) {
+        writeLocal(userId, KEY, guest);
+        removeLocal("guest", KEY);
+        if (supabase) void supabase.from("games").upsert(guest.map((g) => toRow(g, userId)));
+      }
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read from storage once the session is known
     setGames(listLocalGames(userId));
-  }, [userId]);
+  }, [userId, supabase]);
 
   const save = useCallback(
     (game: SavedGame) => {
       const list = [game, ...listLocalGames(userId).filter((g) => g.id !== game.id)].slice(0, MAX);
       writeLocal(owner(userId), KEY, list);
       setGames(list);
-      if (supabase && userId) {
-        void supabase.from("games").upsert({
-          id: game.id,
-          user_id: userId,
-          opponent: game.opponentName,
-          color: game.color,
-          result: game.result,
-          pgn: game.pgn,
-          rating_after: game.ratingAfter != null ? Math.round(game.ratingAfter) : null,
-          accuracy: game.review ? (game.color === "w" ? game.review.accuracy.w : game.review.accuracy.b) : null,
-          review: game.review ?? null,
-        });
-      }
+      if (supabase && userId) void supabase.from("games").upsert(toRow(game, userId));
     },
     [supabase, userId],
   );
@@ -66,6 +63,20 @@ export function useGames() {
   const get = useCallback((id: string) => listLocalGames(userId).find((g) => g.id === id) ?? null, [userId]);
 
   return { games, save, get };
+}
+
+function toRow(game: SavedGame, userId: string) {
+  return {
+    id: game.id,
+    user_id: userId,
+    opponent: game.opponentName,
+    color: game.color,
+    result: game.result,
+    pgn: game.pgn,
+    rating_after: game.ratingAfter != null ? Math.round(game.ratingAfter) : null,
+    accuracy: game.review ? (game.color === "w" ? game.review.accuracy.w : game.review.accuracy.b) : null,
+    review: game.review ?? null,
+  };
 }
 
 export function newGameId() {
