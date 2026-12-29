@@ -724,8 +724,13 @@ function Nav({ children, onClick, disabled, label }: { children: React.ReactNode
 const acc = (g: SavedGame) => savedReview(g.review, g.pgn)?.accuracy[g.color] ?? null;
 
 function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]; onImport: (pgn: string, player?: "w" | "b") => boolean }) {
-  const [text, setText] = useState("");
+  // The box keeps its own text, so a game pasted before the page's code has loaded isn't wiped.
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [filled, setFilled] = useState(false);
   const [error, setError] = useState(false);
+  useEffect(() => {
+    setFilled(Boolean(box.current?.value.trim()));
+  }, []);
   return (
     <div className="mx-auto max-w-4xl p-5 md:p-10">
       <PageHeader title="Game review" subtitle={
@@ -743,13 +748,13 @@ function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]
             className="mt-4"
             onSubmit={(e) => {
               e.preventDefault();
-              setError(!onImport(text.trim()));
+              setError(!onImport(box.current?.value.trim() ?? ""));
             }}
           >
             <textarea
-              value={text}
+              ref={box}
               onChange={(e) => {
-                setText(e.target.value);
+                setFilled(Boolean(e.target.value.trim()));
                 setError(false);
               }}
               rows={7}
@@ -758,7 +763,7 @@ function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]
             />
             <div className="mt-2 flex items-center justify-between">
               <span className="text-xs text-danger">{error ? "That PGN couldn't be read." : ""}</span>
-              <Button type="submit" variant="primary" size="sm" disabled={!text.trim()}>
+              <Button type="submit" variant="primary" size="sm" disabled={!filled}>
                 Review
               </Button>
             </div>

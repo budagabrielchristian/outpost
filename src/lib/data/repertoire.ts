@@ -16,6 +16,12 @@ export function useSrs() {
   return useSynced<Record<string, Srs>>("srs", {});
 }
 
+/** Lessons and traps played without a slip, by opening. */
+export type LessonLog = Record<string, string[]>;
+export function useLessonLog() {
+  return useSynced<LessonLog>("openingLessons", {});
+}
+
 export function newId() {
   return crypto.randomUUID();
 }
@@ -42,4 +48,12 @@ export function addLine(rep: Repertoire, moves: string[], name?: string, fromCoa
   // Replace shorter lines this one extends.
   const lines = rep.lines.filter((l) => !key.startsWith(l.moves.join(" ") + " "));
   return { ...rep, lines: [...lines, { id: newId(), moves, name, addedAt: new Date().toISOString(), fromCoach }] };
+}
+
+/** Adds lines to the first repertoire of that colour, making one if there is none. */
+export function addToColor(reps: Repertoire[], color: "w" | "b", lines: { moves: string[]; name: string }[]): Repertoire[] {
+  const mine = reps.find((r) => r.color === color);
+  const rep: Repertoire = mine ?? { id: newId(), name: color === "w" ? "My White repertoire" : "My Black repertoire", color, lines: [] };
+  const full = lines.reduce((r, l) => addLine(r, l.moves, l.name), rep);
+  return mine ? reps.map((r) => (r.id === mine.id ? full : r)) : [...reps, full];
 }

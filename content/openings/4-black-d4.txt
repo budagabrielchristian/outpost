@@ -1,0 +1,150 @@
+@qgd D30 0 solid
+~ Black holds the centre with a pawn and develops naturally. It is one of the most trusted defences in chess and teaches you good habits.
+S: Black has a solid centre and one problem piece, the c8-bishop. In the Exchange line White plays on the queenside and Black on the kingside.
+W: Pin with Bg5 and press d5 | Play the minority attack with b4 and b5 | Push e4 when ready
+B: Castle and break with ...c5 | Develop the bishop to b7 after ...b6 | Trade pieces with ...Ne4
+M: Leaving the c8-bishop asleep all game | Taking on c4 without a reason | Forgetting the ...c5 break
+L: Main line with ...h6 :: d4 d5 c4 e6 Nc3 Nf6 {Develops and guards d5.} Bg5 Be7 {Breaks the pin.} e3 O-O {King safety.} Nf3 h6 {Asks the bishop to decide.} Bh4 b6 {Prepares ...Bb7.} cxd5 Nxd5 {Trades pieces to free the position.} Bxe7 Qxe7 {Develops with the recapture.} Nxd5 exd5 {Opens the c8-bishop.}
+L: Exchange :: d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 {Opens the c8-bishop's diagonal.} Bg5 c6 {Supports d5.} e3 Be7 {Breaks the pin.} Bd3 Nbd7 {Heads for f8 and guards f6.} Qc2 O-O {King safety.} Nf3 Re8 {Controls e4 and frees f8 for the knight.}
+L: Against Bf4 :: d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 {Prepares to castle.} Bf4 O-O {King safety.} e3 c5 {Hits the centre at once.} dxc5 Bxc5 {Develops with the recapture.} Qc2 Nc6 {Black is free of all problems.}
+T: The Elephant trap :: d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5? Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8 {Black wins a piece, because the check forces White to give the queen back.}
+
+@qga D20 900 solid
+~ Black takes the pawn and lets White have the centre for a while. The point is quick development and an early ...c5.
+S: White has a centre pawn and often ends up with an isolated d-pawn. Black gets easy development.
+W: Take c4 back while developing | Build a centre with e4 when possible | Use the open lines in the isolated pawn games
+B: Do not try to keep the pawn | Break with ...c5 and ...a6 | Put a bishop on b7
+M: Trying to hold c4 with ...b5 | Letting White have pawns on d4 and e4 for free | Slow development
+L: Classical :: d4 d5 c4 dxc4 {Takes the pawn to develop freely.} Nf3 Nf6 {Develops and stops e4.} e3 e6 {Opens the f8-bishop.} Bxc4 c5 {Hits d4.} O-O a6 {Prepares ...b5 with tempo.} Qe2 b5 {Gains space.} Bb3 Bb7 {The bishop takes a great diagonal.}
+L: Against 3.e4 :: d4 d5 c4 dxc4 e4 e5 {Strikes back at once.} Nf3 exd4 {Opens the centre.} Bxc4 Nc6 {Develops and protects d4.} O-O Be6 {Trades White's active bishop.} Bxe6 fxe6 {Black has control of d5.}
+T: Holding on to c4 :: d4 d5 c4 dxc4 e3 b5 a4 c6? axb5 cxb5 Qf3 {White attacks the rook on a8 and wins material.}
+
+@slav D10 0 solid
+~ Black supports d5 with the c-pawn, so the c8-bishop can come out. Solid, active and hard to break.
+S: Black's structure is firm. White has a small space edge and plays for e4.
+W: Take c4 back and play e4 | Use Ne5 against the f5-bishop | Press the queenside in the Exchange line
+B: Take on c4 at the right time | Bring the bishop to f5 or g4 | Break with ...c5 or ...e5
+M: Playing ...Bf5 too early and losing b7 | Keeping c4 for too long | Closing in the c8-bishop for nothing
+L: Main line :: d4 d5 c4 c6 Nf3 Nf6 {Develops and guards d5.} Nc3 dxc4 {Takes at a moment when White must spend time.} a4 Bf5 {The bishop is outside the pawn chain.} e3 e6 {Solid.} Bxc4 Bb4 {Pins the knight and controls e4.} O-O O-O {King safety.} Qe2 Nbd7 {Prepares ...e5 or ...c5.}
+L: Quiet 4.e3 :: d4 d5 c4 c6 Nf3 Nf6 e3 Bf5 {White has shut in a bishop, so Black gets one out.} Nc3 e6 {Solid.} Nh4 Bg6 {Lets White trade and opens the h-file.} Nxg6 hxg6 {The rook on h8 becomes active.} Bd3 Nbd7 {Develops and supports ...e5 or ...c5.}
+L: Exchange :: d4 d5 c4 c6 cxd5 cxd5 {Keeps the centre equal.} Nc3 Nf6 {Develops.} Bf4 Nc6 {Develops.} e3 Bf5 {The bishop gets out in time.} Nf3 e6 {Solid and level.}
+
+@semi-slav D43 1400 sharp
+~ Black combines ...c6 and ...e6 and threatens to take on c4 and hold the pawn. It can be very solid or extremely sharp.
+S: Black waits with a compact centre, then breaks with ...c5 or ...e5. The c8-bishop comes to b7.
+W: Play e3 and Bd3 for a calm game | Play Bg5 for a sharp one | Push e4
+B: Take on c4 and follow with ...b5 | Break with ...c5 or ...e5 | Bring the bishop to b7
+M: Entering the Botvinnik lines without knowing them | Leaving the c8-bishop shut in | Moving too slowly after ...b5
+L: Meran :: d4 d5 c4 c6 Nf3 Nf6 {Develops and guards d5.} Nc3 e6 {Now ...dxc4 and ...b5 is a real threat.} e3 Nbd7 {Supports ...c5 and ...e5.} Bd3 dxc4 {Waits for the bishop to move, then takes.} Bxc4 b5 {Gains space with tempo.} Bd3 Bb7 {The bishop will open with ...c5.} O-O a6 {Prepares ...c5.}
+L: Moscow :: d4 d5 c4 c6 Nf3 Nf6 Nc3 e6 Bg5 h6 {Asks the question at once.} Bxf6 Qxf6 {Black gets the bishop pair.} e3 Nd7 {Develops and prepares ...e5.} Bd3 dxc4 {Takes after the bishop has moved.} Bxc4 g6 {The bishop goes to g7.} O-O Bg7 {The long diagonal is Black's main asset.}
+
+@tarrasch D32 1100 sharp
+~ Black accepts an isolated pawn to get active pieces and open lines. A good choice if you like activity more than structure.
+S: Black's pawn on d5 is alone. It gives space and squares on e4 and c4, but it needs attention in the endgame.
+W: Play g3 and Bg2 to press d5 | Blockade d4 | Trade pieces to reach an endgame
+B: Use e4 and the open files | Put rooks on e8 and c8 | Attack before the endgame comes
+M: Trading pieces with the isolated pawn | Passive defence of d5 | Forgetting about development
+L: Main line :: d4 d5 c4 e6 Nc3 c5 {Strikes at the centre at once.} cxd5 exd5 {Accepts an isolated pawn for free play.} Nf3 Nc6 {Attacks d4.} g3 Nf6 {Develops and guards d5.} Bg2 Be7 {Prepares to castle.} O-O O-O {King safety.} Bg5 cxd4 {Opens lines for the pieces.} Nxd4 h6 {Asks the bishop to decide.}
+
+@kings-indian E60 1200 sharp
+~ Black lets White take the centre, castles and then attacks. In the main lines Black storms the kingside while White plays on the queenside.
+S: After ...e5 and d5 the centre closes. White pushes c5 and Black pushes ...f5.
+W: Break on the queenside with c5 | Use the extra space | Act before Black's attack arrives
+B: Play ...e5, move the f6-knight and push ...f5 | Bring pieces to the kingside | Break with ...c5 or ...c6 if the centre stays open
+M: Attacking before the centre is closed | Trading the g7-bishop for free | Waiting while White breaks through with c5
+L: Classical :: d4 Nf6 c4 g6 Nc3 Bg7 {The bishop aims at the centre.} e4 d6 {Stops e5 and prepares ...e5.} Nf3 O-O {King safety.} Be2 e5 {The main strike.} O-O Nc6 {Attacks d4 and forces White to decide.} d5 Ne7 {The knight heads for the kingside.} Ne1 Nd7 {Clears the way for ...f5.}
+L: Sämisch :: d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O {King safety.} Be3 c5 {A strong pawn offer.} dxc5 dxc5 {Queens may come off and Black is active.} Qxd8 Rxd8 {The rook takes the open file.} Bxc5 Nc6 {Black has great play for the pawn.}
+L: Fianchetto :: d4 Nf6 c4 g6 Nf3 Bg7 {The bishop aims at the centre.} g3 O-O {King safety.} Bg2 d6 {Prepares ...e5.} O-O Nbd7 {Supports ...e5.} Nc3 e5 {Takes a share of the centre.} e4 c6 {Gives the queen squares and controls d5.}
+
+@nimzo-indian E20 1300 solid
+~ Black pins the knight to control e4 and is ready to double White's pawns. It is considered one of the best answers to 1.d4.
+S: White often gets the bishop pair and doubled c-pawns. Black plays against the c4-pawn and keeps the position closed.
+W: Use the bishop pair and open the centre | Push e4 | Avoid doubled pawns with Qc2
+B: Give the bishop for the knight and block the centre | Attack c4 with ...b6 and ...Ba6 | Break with ...c5 or ...d5
+M: Taking on c3 without being asked | Opening the position for White's bishops | Forgetting to fight for e4
+L: Rubinstein :: d4 Nf6 c4 e6 Nc3 Bb4 {Pins the knight and controls e4.} e3 O-O {King safety.} Bd3 d5 {Takes a share of the centre.} Nf3 c5 {Adds pressure on d4.} O-O Nc6 {Attacks d4 again.} a3 Bxc3 {Doubles the pawns.} bxc3 dxc4 {Now the c-pawns can be attacked.} Bxc4 Qc7 {Prepares ...e5.}
+L: Classical Qc2 :: d4 Nf6 c4 e6 Nc3 Bb4 Qc2 O-O {King safety.} a3 Bxc3+ {Gives the bishop but gains time.} Qxc3 d5 {Opens the game while White is undeveloped.} Nf3 dxc4 {Gains time on the queen.} Qxc4 b6 {Prepares ...Ba6 with tempo.} Bg5 Ba6 {Chases the queen.}
+L: Sämisch a3 :: d4 Nf6 c4 e6 Nc3 Bb4 a3 Bxc3+ {White has spent a move to get doubled pawns.} bxc3 c5 {Fixes the pawns on c3 and c4.} e3 Nc6 {Aims at a5 and c4.} Bd3 O-O {King safety.} Ne2 b6 {Prepares ...Ba6 against c4.}
+
+@queens-indian E12 1200 solid
+~ Black develops the bishop to b7 or a6 to control e4. It is very solid and pairs well with the Nimzo-Indian.
+S: The fight is over the e4-square. Black keeps a flexible, compact position.
+W: Play g3 and Bg2 to challenge the diagonal | Prepare e4 with Nc3 and Qc2 | Gain space with d5
+B: Control e4 with ...Bb7 and ...Ne4 | Use ...Ba6 to disturb White | Break with ...d5 or ...c5
+M: Allowing e4 for free | Leaving the b7-bishop loose | Playing without a pawn break
+L: Main line ...Ba6 :: d4 Nf6 c4 e6 Nf3 b6 {The bishop will control the light squares.} g3 Ba6 {Attacks c4 before White is ready.} b3 Bb4+ {Disturbs White's setup.} Bd2 Be7 {The d2-bishop now stands worse than on b2.} Bg2 c6 {Prepares ...d5.} Bc3 d5 {Takes a share of the centre.}
+L: Classical ...Bb7 :: d4 Nf6 c4 e6 Nf3 b6 g3 Bb7 {Controls e4.} Bg2 Be7 {Prepares to castle.} O-O O-O {King safety.} Nc3 Ne4 {Occupies the key square and trades.} Qc2 Nxc3 {Eases Black's game.} Qxc3 c5 {Challenges d4.}
+
+@bogo-indian E11 1000 solid
+~ Black gives a simple check and develops quickly. There is little theory, and it fits any player who wants a calm game.
+S: Black trades a pair of bishops and puts the pawns on dark squares with ...d6 and ...e5.
+W: Take space with e4 | Keep the bishop pair with Nbd2 and a3 | Use the centre
+B: Trade the dark bishops | Set up ...d6 and ...e5 | Castle quickly
+M: Losing time with the b4-bishop | Trading without a pawn plan | Playing too passively
+L: 4.Bd2 :: d4 Nf6 c4 e6 Nf3 Bb4+ {Develops with check.} Bd2 Qe7 {Protects the bishop and supports ...e5.} g3 Nc6 {Prepares ...e5.} Bg2 Bxd2+ {Trades before White gains time.} Nbxd2 d6 {Now ...e5 is coming.} O-O O-O {King safety.} e4 e5 {Takes a share of the centre.}
+L: 4.Nbd2 :: d4 Nf6 c4 e6 Nf3 Bb4+ Nbd2 b6 {Controls e4 with the bishop.} a3 Bxd2+ {Gives the bishop but keeps control of e4.} Bxd2 Bb7 {Takes the long diagonal.} Bg5 d6 {Solid.} e3 Nbd7 {Breaks the pin and prepares ...h6.}
+
+@grunfeld D80 1500 sharp
+~ Black gives White a big centre and then attacks it with everything. It is active and needs precise knowledge.
+S: White has pawns on c3, d4 and e4. Black attacks d4 with ...c5, ...Nc6, ...Bg7 and ...Bg4.
+W: Protect and use the centre | Push the d-pawn | Attack on the kingside in the sharp lines
+B: Hit d4 with ...c5 and ...Nc6 | Use the long diagonal | Make a queenside passed pawn in the endgame
+M: Waiting while White's centre rolls | Taking pawns and falling behind | Forgetting ...c5
+L: Exchange :: d4 Nf6 c4 g6 Nc3 d5 {Challenges the centre at once.} cxd5 Nxd5 {Invites e4.} e4 Nxc3 {Trades, so White has a big target.} bxc3 Bg7 {Aims at d4.} Bc4 c5 {Attacks the centre.} Ne2 Nc6 {Adds pressure on d4.} Be3 O-O {King safety.} O-O Bg4 {Forces White to weaken something.}
+L: Exchange with Nf3 :: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Nf3 c5 {Hits d4 straight away.} Rb1 O-O {King safety. The b7-pawn is not the main thing.} Be2 cxd4 {Opens the c-file.} cxd4 Qa5+ {Asks how White will block.} Bd2 Qxa2 {Black takes a pawn and gets a passed a-pawn.}
+L: Russian System :: d4 Nf6 c4 g6 Nc3 d5 Nf3 Bg7 {Develops.} Qb3 dxc4 {Pulls the queen forward.} Qxc4 O-O {King safety.} e4 a6 {Prepares ...b5 with tempo.} Be2 b5 {Gains time on the queen.} Qb3 c5 {Attacks the centre.}
+
+@old-indian A53 800 solid
+~ A calmer relative of the King's Indian. Black puts the bishop on e7 and holds the centre with ...e5.
+S: Black has pawns on d6 and e5 and a solid but slightly passive position.
+W: Take space and keep it | Expand on the queenside | Open lines when better developed
+B: Play ...e5, ...c6 and castle | Keep the tension in the centre | Look for ...exd4 and pressure on e4
+M: Staying passive with no break | Letting White close the centre for free | Rushing ...f5
+L: Main setup :: d4 Nf6 c4 d6 {Prepares ...e5.} Nc3 e5 {Takes a share of the centre.} Nf3 Nbd7 {Holds e5.} e4 Be7 {Prepares to castle.} Be2 O-O {King safety.} O-O c6 {Controls d5 and frees c7.}
+
+@dutch A80 1000 sharp
+~ Black fights for e4 and the kingside from move one. It leads to unbalanced games, and your king needs care.
+S: Black controls e4 but weakens the e8 to h5 diagonal. In the Stonewall the pawns on c6, d5, e6 and f5 lock the centre.
+W: Play g3 and Bg2 to press the light squares | Push e4 | Attack the weakened king
+B: Attack on the kingside with ...Qe8 and ...Qh5 | Choose the Stonewall for a solid centre | Fight for e4
+M: Weakening the king further | Playing the Stonewall with a bad c8-bishop and no plan | Ignoring 2.Bg5 and 2.e4
+L: Leningrad :: d4 f5 {Fights for e4.} g3 Nf6 {Adds control of e4.} Bg2 g6 {The bishop belongs on g7.} Nf3 Bg7 {Takes the long diagonal.} O-O O-O {King safety.} c4 d6 {Prepares ...e5.} Nc3 Qe8 {Supports ...e5 and can go to h5 or f7.}
+L: Stonewall :: d4 f5 g3 Nf6 Bg2 e6 {Prepares ...d5.} Nf3 d5 {Locks the centre.} O-O Bd6 {The bishop aims at the kingside.} c4 c6 {Completes the wall.} b3 Qe7 {Stops Ba3 from trading the good bishop.} Ne5 O-O {King safety.}
+T: The Staunton shock :: d4 f5 Bg5 h6 Bh4 g5 e4 gxh4? Qh5# {The f-pawn's move opened the diagonal to the king. Play 4...Rh7 or avoid ...h6.}
+
+@benoni A60 1400 sharp
+~ Black creates an unbalanced centre and plays on the queenside and the e-file. White has more space, and Black has activity.
+S: White has a centre majority. Black has a queenside majority and the g7-bishop.
+W: Push e4 and e5 | Put a knight on c4 to press d6 | Use the extra space
+B: Push ...b5 | Press on the e-file | Use the g7-bishop
+M: Playing passively without ...b5 | Letting White push e5 easily | Losing d6
+L: Classical :: d4 Nf6 c4 c5 d5 e6 {Opens the position.} Nc3 exd5 {Creates the unbalanced centre.} cxd5 d6 {Stops d6 and holds c5.} e4 g6 {The bishop will be Black's best piece.} Nf3 Bg7 {Takes the long diagonal.} Be2 O-O {King safety.} O-O Re8 {Presses e4.} Nd2 Nbd7 {Heads for e5.}
+L: Fianchetto :: d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 Nf3 g6 {Prepares ...Bg7.} g3 Bg7 {Takes the long diagonal.} Bg2 O-O {King safety.} O-O a6 {Prepares ...b5.} a4 Nbd7 {Supports ...b5 later and eyes e5.}
+
+@benko A57 1100 sharp
+~ Black gives a pawn for lasting pressure on the a- and b-files. The plan hardly changes, and the endgames are often good for Black.
+S: Black has open a- and b-files and a strong g7-bishop. White has an extra pawn on the queenside.
+W: Return the pawn for an easier game | Push e4 and use the centre | Hold the a- and b-pawns
+B: Put rooks on a8 and b8 | Press with the g7-bishop | Trade queens without fear
+M: Expecting quick tactics instead of slow pressure | Black trading the g7-bishop | White moving only queenside pawns
+L: Accepted :: d4 Nf6 c4 c5 d5 b5 {Offers a pawn for open files.} cxb5 a6 {Opens the a-file.} bxa6 g6 {Development first. The pawn can wait.} Nc3 Bxa6 {Takes back and stops White from castling easily.} e4 Bxf1 {The king has to take.} Kxf1 d6 {Solid.} g3 Bg7 {The bishop presses b2.} Kg2 O-O {The rooks go to a8 and b8.}
+L: Declined with Nf3 :: d4 Nf6 c4 c5 d5 b5 Nf3 g6 {Develops and keeps the tension.} cxb5 a6 {The same idea as before.} b6 d6 {Black wins the b6-pawn back later.} Nc3 Nbd7 {Attacks b6.} e4 Bg7 {Takes the long diagonal towards b2.}
+
+@budapest A51 900 sharp
+~ Black gives a pawn and quickly attacks it. It is easy to learn, surprises many players and contains good tricks.
+S: Black regains the pawn on e5 and gets active pieces. White has more space if the attack is handled well.
+W: Return the pawn and keep the space | Develop with Bf4 or Nf3 and e3 | Do not cling to e5
+B: Win back e5 with ...Nc6 and ...Qe7 | Use ...Bb4+ and ...Bc5 | Swing a rook to h6 or g6
+M: Black forgetting to win the pawn back | White holding e5 at any cost | Missing the smothered mate
+L: Main line Bf4 :: d4 Nf6 c4 e5 {Offers a pawn for quick development.} dxe5 Ng4 {Attacks e5.} Bf4 Nc6 {Attacks e5 again.} Nf3 Bb4+ {Develops with check.} Nbd2 Qe7 {A third attacker on e5.} e3 Ngxe5 {Black has the pawn back.} Nxe5 Nxe5 {Active and level.} Be2 O-O {King safety.}
+L: With Nf3 :: d4 Nf6 c4 e5 dxe5 Ng4 Nf3 Bc5 {Attacks f2.} e3 Nc6 {Attacks e5.} Be2 O-O {King safety.} O-O Re8 {Joins the attack on e5.} Nc3 Ngxe5 {The pawn comes back.} Nxe5 Nxe5 {The knight stands well in the centre.}
+T: Kieninger's trap :: d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7 a3 Ngxe5 axb4? Nd3# {The e2-pawn is pinned by the queen, so the knight mates.}
+
+@albin D08 900 sharp
+~ Black answers the Queen's Gambit with a gambit. The pawn on d4 cramps White, and there is a famous trap.
+S: Black's pawn on d4 takes space. White has an extra pawn on e5 that is hard to hold.
+W: Develop with Nf3 and g3 | Attack d4 with Nbd2 and b4 | Do not play e3 too early
+B: Support d4 with ...Nc6 | Castle queenside and attack | Win back e5 with ...Nge7 and ...Ng6
+M: White playing e3 and falling into the trap | Black forgetting about d4 | Attacking without developing
+L: Main line g3 :: d4 d5 c4 e5 {Answers a gambit with a gambit.} dxe5 d4 {The pawn cramps White's position.} Nf3 Nc6 {Protects d4 and attacks e5.} g3 Nge7 {Heads for g6 to attack e5.} Bg2 Ng6 {Attacks e5 again.} O-O Ngxe5 {Wins the pawn back.} Nxe5 Nxe5 {Material is level and d4 still cramps White.}
+T: Lasker's trap :: d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4? exf2+ Ke2 fxg1=N+ {Black promotes to a knight with check and wins. If White takes the knight, ...Bg4+ wins the queen.}

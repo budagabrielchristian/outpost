@@ -22,66 +22,73 @@ import { MoveList } from "@/components/board/MoveList";
 import { Button, Card, Input, PageHeader } from "@/components/ui";
 import { useGame } from "@/lib/chess/useGame";
 import {
-  continuations,
   loadBook,
   openingFor,
   searchOpenings,
-  type Continuation,
   type OpeningLine,
 } from "@/lib/openings";
-import { addLine, isDue, newId, schedule, useRepertoires, useSrs, type RepLine, type Repertoire } from "@/lib/data/repertoire";
+import { addLine, isDue, newId, schedule, useLessonLog, useRepertoires, useSrs, type RepLine, type Repertoire } from "@/lib/data/repertoire";
 import { useAddXp, XP } from "@/lib/data/progress";
 import { useSettings } from "@/lib/settings";
 import { playSound } from "@/lib/sounds";
+import { GUIDES, guideAt, movesPlayed, squaresOf, type Source, type Stats } from "@/lib/guides";
+import { Library } from "./Library";
+import { MoveStats, StatsCredit, useStats } from "./MoveStats";
 import { OpeningGuidePanel } from "./OpeningGuide";
+import { GuideLink, Study } from "./Study";
+import { Tabs } from "./Tabs";
+import { YourGames } from "./YourGames";
 
 type Book = Awaited<ReturnType<typeof loadBook>>;
-type Tab = "explore" | "repertoire" | "drill";
+type Tab = "library" | "explore" | "mine" | "repertoire" | "drill";
+const TABS: [Tab, string][] = [
+  ["library", "Openings"],
+  ["explore", "Explore"],
+  ["mine", "Your games"],
+  ["repertoire", "Repertoire"],
+  ["drill", "Drill"],
+];
 
+/** The address says what's open, so Back works and any view can be linked: ?open=caro-kann, ?tab=drill, ?line=e4,c6&side=b */
 export function OpeningsClient() {
   const params = useSearchParams();
-  const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) || "explore");
+  const line = params.get("line") ?? undefined;
+  const slug = GUIDES.find((g) => g.slug === params.get("open"))?.slug;
+  const tab = TABS.find(([t]) => t === params.get("tab"))?.[0] ?? (line ? "explore" : "library");
+  const setTab = (t: Tab) => window.history.pushState(null, "", t === "library" ? "/openings" : `/openings?tab=${t}`);
   const [book, setBook] = useState<Book | null>(null);
+  const [failed, setFailed] = useState(false);
+  const stats = useStats();
   const [reps, setReps, repsLoaded] = useRepertoires();
+  const [log, setLog] = useLessonLog();
   const [drillRep, setDrillRep] = useState<string | "all">("all");
 
   useEffect(() => {
-    void loadBook().then(setBook);
+    void loadBook().then(setBook, () => setFailed(true));
   }, []);
+
+  const waiting = failed ? <p className="text-muted">The opening book didn&apos;t load. Check your connection and reload the page.</p> : <div className="skeleton h-96" />;
+
+  if (slug)
+    return (
+      <div className="mx-auto max-w-[1400px] p-4 md:p-8">
+        {book ? <Study key={slug} slug={slug} book={book} stats={stats} log={log} setLog={setLog} reps={reps} setReps={setReps} /> : waiting}
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-[1400px] p-4 md:p-8">
-      <PageHeader title="Opening trainer" subtitle="Explore theory, build your repertoire, and drill it until it sticks.">
-        <div className="flex rounded-md border border-line bg-surface-2/70 p-0.5">
-          {(
-            [
-              ["explore", "Explore"],
-              ["repertoire", "Repertoire"],
-              ["drill", "Drill"],
-            ] as [Tab, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`relative rounded-lg px-4 py-1.5 text-sm transition-colors duration-200 ${tab === id ? "text-text" : "text-muted hover:text-text"}`}
-            >
-              {tab === id && (
-                <motion.span
-                  layoutId="open-tab"
-                  className="absolute inset-0 rounded-lg border border-line-strong bg-surface"
-                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                />
-              )}
-              <span className="relative">{label}</span>
-            </button>
-          ))}
-        </div>
-      </PageHeader>
+      <PageHeader title="Openings" subtitle="Learn an opening step by step, see what people really play, and drill it until it sticks." />
+      <Tabs id="openings" value={tab} options={TABS} onChange={setTab} className="mb-7" />
 
-      {!book ? (
-        <Card className="grid h-64 place-items-center text-sm text-muted">Loading opening book…</Card>
+      {tab === "library" ? (
+        <Library log={log} />
+      ) : tab === "mine" ? (
+        <YourGames stats={stats} />
+      ) : !book ? (
+        waiting
       ) : tab === "explore" ? (
-        <Explorer book={book} reps={reps} setReps={setReps} line={params.get("line") ?? undefined} side={params.get("side") ?? undefined} />
+        <Explorer key={line ?? ""} book={book} stats={stats} reps={reps} setReps={setReps} line={line} side={params.get("side") ?? undefined} />
       ) : tab === "repertoire" ? (
         <RepertoireView
           book={book}
@@ -92,7 +99,7 @@ export function OpeningsClient() {
             setDrillRep(id);
             setTab("drill");
           }}
-          onExplore={() => setTab("explore")}
+          onExplore={() => setTab("library")}
         />
       ) : (
         <Drill book={book} reps={reps} repId={drillRep} setRepId={setDrillRep} onEmpty={() => setTab("repertoire")} />
@@ -103,15 +110,16 @@ export function OpeningsClient() {
 
 /* ───────────────────────── explorer ───────────────────────── */
 
-function Explorer({ book, reps, setReps, line: asked, side }: { book: Book; reps: Repertoire[]; setReps: (r: Repertoire[]) => void; line?: string; side?: string }) {
+function Explorer({ book, stats, reps, setReps, line: asked, side }: { book: Book; stats: Stats | null; reps: Repertoire[]; setReps: (r: Repertoire[]) => void; line?: string; side?: string }) {
   const game = useGame();
   const [orientation, setOrientation] = useState<"white" | "black">(side === "b" ? "black" : "white");
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
   const results = useMemo(() => searchOpenings(book, query), [book, query]);
-  const conts = continuations(book, game.fen);
+  const [source, setSource] = useState<Source>("masters");
   const line = game.moves.slice(0, game.ply);
   const name = openingFor(book, line.map((m) => m.fen));
+  const guide = guideAt(line.map((m) => m.fen));
 
   const loadLine = (l: OpeningLine) => {
     const c = new Chess();
@@ -170,15 +178,18 @@ function Explorer({ book, reps, setReps, line: asked, side }: { book: Book; reps
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, ply]);
 
-  const maxLines = conts[0]?.lines ?? 1;
-  const shapes: Arrow[] = conts.slice(0, 3).map((c) => {
-    const m = new Chess(game.fen).move(c.san);
-    return { from: m.from as Square, to: m.to as Square, color: "blue" };
-  });
+  const shapes: Arrow[] = stats
+    ? movesPlayed(stats, source, game.fen)
+        .slice(0, 3)
+        .flatMap((m) => {
+          const sq = squaresOf(game.fen, m.san);
+          return sq ? [{ ...sq, color: "blue" as const }] : [];
+        })
+    : [];
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-15.5rem))] flex-1 lg:mx-0">
+      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-19rem))] flex-1 lg:mx-0">
         <div className="mb-2 flex h-6 items-center gap-2 text-sm">
           {name ? (
             <>
@@ -190,7 +201,9 @@ function Explorer({ book, reps, setReps, line: asked, side }: { book: Book; reps
           )}
         </div>
         <Board fen={game.fen} orientation={orientation} lastMove={game.lastMove} onMove={game.move} shapes={shapes} />
-        {name && (
+        {guide ? (
+          <GuideLink {...guide} />
+        ) : name && (
           <OpeningGuidePanel
             eco={name.eco}
             name={name.name}
@@ -203,6 +216,9 @@ function Explorer({ book, reps, setReps, line: asked, side }: { book: Book; reps
             }}
           />
         )}
+        <div className="mt-4">
+          <StatsCredit />
+        </div>
       </div>
 
       <Card className="flex w-full flex-col overflow-hidden lg:sticky lg:top-8 lg:h-[min(calc(100dvh-4rem),780px)] lg:w-[360px] lg:shrink-0 xl:w-[400px]">
@@ -229,26 +245,8 @@ function Explorer({ book, reps, setReps, line: asked, side }: { book: Book; reps
           </AnimatePresence>
         </div>
 
-        <div className="border-b border-line px-3 py-2">
-          <p className="px-1 pb-1.5 pt-1 text-xs font-medium text-faint">Book moves</p>
-          {conts.length === 0 ? (
-            <p className="px-1 pb-2 text-sm text-faint">No more named theory from here.</p>
-          ) : (
-            <div className="max-h-56 overflow-y-auto">
-              {conts.map((c: Continuation) => (
-                <button key={c.san} onClick={() => playSan(c.san)} className="group flex w-full items-center gap-3 rounded-md px-1 py-1.5 text-left hover:bg-surface-2">
-                  <span className="w-14 shrink-0 font-semibold">{c.san}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs text-muted group-hover:text-text">{c.name ?? "—"}</span>
-                    <span className="mt-1 block h-1 overflow-hidden rounded-md bg-surface-3">
-                      <span className="block h-full rounded-full bg-accent/70" style={{ width: `${(c.lines / maxLines) * 100}%` }} />
-                    </span>
-                  </span>
-                  <span className="w-8 shrink-0 text-right text-xs text-faint tabular">{c.lines}</span>
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="border-b border-line p-3">
+          <MoveStats stats={stats} book={book} fen={game.fen} source={source} onSource={setSource} onPlay={playSan} />
         </div>
 
         <div className="flex min-h-[120px] flex-1 flex-col lg:min-h-0">
@@ -258,7 +256,7 @@ function Explorer({ book, reps, setReps, line: asked, side }: { book: Book; reps
             startMoveNumber={game.startMoveNumber}
             startsWithBlack={game.startsWithBlack}
             onSelect={game.goTo}
-            emptyText="Play moves or pick a book move to explore."
+            emptyText="Play a move on the board or pick one above."
           />
         </div>
 
@@ -387,10 +385,10 @@ function RepertoireView({
             </span>
             <h2 className="mt-4 font-semibold">No repertoire yet</h2>
             <p className="mt-1 max-w-sm text-sm text-muted">
-              Explore an opening, then press <b>Add line</b>. Flip the board first to build a repertoire for Black.
+              Finish a lesson and press <b>Add to repertoire</b>, or add any line you find in Explore.
             </p>
             <Button variant="primary" className="mt-5" onClick={onExplore}>
-              Open the explorer
+              Pick an opening
             </Button>
           </Card>
         )}
@@ -685,7 +683,7 @@ function Drill({
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-15.5rem))] flex-1 lg:mx-0">
+      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-19rem))] flex-1 lg:mx-0">
         <motion.div animate={feedback === "wrong" ? { x: [0, -8, 8, -5, 5, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
           <Board
             fen={fen}

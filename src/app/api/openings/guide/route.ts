@@ -79,16 +79,16 @@ Return JSON only, in English, with this shape:
   "traps": [{ "name": "short name", "moves": ["SAN moves that CONTINUE from the moves so far"], "idea": "one sentence" }],
   "keyLines": [{ "name": "short name", "moves": ["SAN moves that CONTINUE from the moves so far"], "idea": "one sentence" }],
   "mistakes": ["2-4 common mistakes club players make here"],
-  "resources": [{ "kind": "video" | "article" | "book" | "course", "title": "what to look for", "query": "a good search phrase" }]
+  "resources": [{ "kind": "video" | "article", "title": "what to look for", "query": "a good search phrase" }]
 }
-Give 1-3 traps, 2-4 key lines and 4-6 resources. Moves must be legal SAN continuing from the moves so far.
-For books, only name well-known real books you are sure exist, with the author in the title. Never invent URLs.`;
+Give 1-3 traps, 2-4 key lines and 2-4 resources. Moves must be legal SAN continuing from the moves so far.
+Resources are things to search for. Never name a specific book, video or author, and never give URLs.`;
 
   try {
-    const raw = await askGemini(prompt, { json: true, temperature: 0.4 });
+    const raw = await askGemini(prompt, { json: true, temperature: 0.4, patience: 20_000 });
     const j = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim()) as Record<string, unknown>;
     const plans = (j.plans ?? {}) as Record<string, unknown>;
-    const kinds = new Set(["video", "article", "book", "course"]);
+    const kinds = new Set(["video", "article"]);
     const lines = (v: unknown, n: number) =>
       list(v, n)
         .map((x) => {

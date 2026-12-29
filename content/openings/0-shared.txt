@@ -1,0 +1,28 @@
+# Reasons shared by many lines. "moves :: why the last move is played"
+N: e4 :: Takes the centre and opens lines for the bishop and queen.
+N: d4 :: Takes the centre. The queen already protects this pawn.
+N: c4 :: Fights for d5 from the side.
+N: Nf3 :: A flexible developing move that keeps every option open.
+N: e4 e5 :: Claims an equal share of the centre.
+N: e4 c5 :: Fights for d4 with a side pawn, so the position is unbalanced from the start.
+N: e4 e5 Nf3 :: Develops and attacks the e5 pawn.
+N: e4 e5 Nf3 Nc6 :: Develops and defends e5.
+N: e4 e5 Nf3 Nc6 Bc4 :: The bishop aims at f7, the weakest square near Black's king.
+N: e4 e5 Nf3 Nc6 Bc4 Nf6 :: Develops with an attack on e4.
+N: e4 e5 Nf3 Nc6 Bc4 Bc5 :: The bishop takes an active diagonal and points at f2.
+N: e4 c5 Nf3 d6 :: Stops e5 and prepares to develop the knight to f6.
+N: e4 c5 Nf3 Nc6 :: Develops and adds control over d4.
+N: e4 c5 Nf3 d6 d4 cxd4 :: Trades a side pawn for a centre pawn. This is the point of the Sicilian.
+N: e4 c5 Nf3 Nc6 d4 cxd4 :: Trades a side pawn for a centre pawn. This is the point of the Sicilian.
+N: e4 c5 Nf3 e6 d4 cxd4 :: Trades a side pawn for a centre pawn. This is the point of the Sicilian.
+N: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 :: Attacks e4, so White has to defend it with the knight.
+N: d4 d5 :: Stops White from playing e4.
+N: d4 Nf6 :: Controls e4 without fixing the pawns yet.
+N: d4 d5 c4 :: Offers a side pawn to pull Black's centre pawn away from d5.
+N: d4 Nf6 c4 e6 :: Opens the way for the bishop and keeps ...d5 and ...Bb4 possible.
+N: d4 Nf6 c4 g6 :: Prepares ...Bg7, where the bishop aims at the centre.
+N: d4 Nf6 c4 c5 :: Challenges d4 straight away.
+N: d4 d5 c4 e6 :: Holds d5 with a pawn and opens the bishop on f8.
+N: d4 d5 c4 c6 :: Holds d5 and keeps the c8-bishop free.
+N: d4 Nf6 c4 :: Takes more space and controls d5.
+N: d4 d5 Nf3 :: Develops and stops ...e5.

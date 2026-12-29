@@ -1,0 +1,56 @@
+italian|Italian Game|w|e4 e5 Nf3 Nc6 Bc4
+evans|Evans Gambit|w|e4 e5 Nf3 Nc6 Bc4 Bc5 b4
+ruy|Ruy Lopez|w|e4 e5 Nf3 Nc6 Bb5
+scotch|Scotch Game|w|e4 e5 Nf3 Nc6 d4
+vienna|Vienna Game|w|e4 e5 Nc3
+bishop|Bishop's Opening|w|e4 e5 Bc4
+kings-gambit|King's Gambit|w|e4 e5 f4
+four-knights|Four Knights Game|w|e4 e5 Nf3 Nc6 Nc3 Nf6
+ponziani|Ponziani Opening|w|e4 e5 Nf3 Nc6 c3
+danish|Danish Gambit|w|e4 e5 d4 exd4 c3
+alapin|Sicilian: Alapin|w|e4 c5 c3
+closed-sicilian|Closed Sicilian|w|e4 c5 Nc3 Nc6 g3
+smith-morra|Smith-Morra Gambit|w|e4 c5 d4 cxd4 c3
+two-knights|Two Knights Defense|b|e4 e5 Nf3 Nc6 Bc4 Nf6
+petrov|Petrov's Defense|b|e4 e5 Nf3 Nf6
+philidor|Philidor Defense|b|e4 e5 Nf3 d6
+najdorf|Sicilian: Najdorf|b|e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6
+dragon|Sicilian: Dragon|b|e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6
+accelerated-dragon|Sicilian: Accelerated Dragon|b|e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6
+sveshnikov|Sicilian: Sveshnikov|b|e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5
+taimanov|Sicilian: Taimanov|b|e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6
+caro-kann|Caro-Kann Defense|b|e4 c6
+french|French Defense|b|e4 e6
+scandinavian|Scandinavian Defense|b|e4 d5
+alekhine|Alekhine Defense|b|e4 Nf6
+pirc|Pirc Defense|b|e4 d6 d4 Nf6 Nc3 g6
+modern|Modern Defense|b|e4 g6
+london|London System|w|d4 d5 Bf4
+queens-gambit|Queen's Gambit|w|d4 d5 c4
+catalan|Catalan Opening|w|d4 Nf6 c4 e6 g3
+colle|Colle System|w|d4 d5 Nf3 Nf6 e3
+trompowsky|Trompowsky Attack|w|d4 Nf6 Bg5
+torre|Torre Attack|w|d4 Nf6 Nf3 e6 Bg5
+jobava|Jobava London|w|d4 Nf6 Nc3 d5 Bf4
+blackmar-diemer|Blackmar-Diemer Gambit|w|d4 d5 e4 dxe4 Nc3
+english|English Opening|w|c4
+reti|Réti Opening|w|Nf3 d5 c4
+kia|King's Indian Attack|w|Nf3 d5 g3
+bird|Bird Opening|w|f4
+nimzo-larsen|Nimzo-Larsen Attack|w|b3
+qgd|Queen's Gambit Declined|b|d4 d5 c4 e6
+qga|Queen's Gambit Accepted|b|d4 d5 c4 dxc4
+slav|Slav Defense|b|d4 d5 c4 c6
+semi-slav|Semi-Slav Defense|b|d4 d5 c4 c6 Nf3 Nf6 Nc3 e6
+tarrasch|Tarrasch Defense|b|d4 d5 c4 e6 Nc3 c5
+kings-indian|King's Indian Defense|b|d4 Nf6 c4 g6 Nc3 Bg7
+nimzo-indian|Nimzo-Indian Defense|b|d4 Nf6 c4 e6 Nc3 Bb4
+queens-indian|Queen's Indian Defense|b|d4 Nf6 c4 e6 Nf3 b6
+bogo-indian|Bogo-Indian Defense|b|d4 Nf6 c4 e6 Nf3 Bb4+
+grunfeld|Grünfeld Defense|b|d4 Nf6 c4 g6 Nc3 d5
+old-indian|Old Indian Defense|b|d4 Nf6 c4 d6
+dutch|Dutch Defense|b|d4 f5
+benoni|Modern Benoni|b|d4 Nf6 c4 c5 d5 e6
+benko|Benko Gambit|b|d4 Nf6 c4 c5 d5 b5
+budapest|Budapest Gambit|b|d4 Nf6 c4 e5
+albin|Albin Countergambit|b|d4 d5 c4 e5

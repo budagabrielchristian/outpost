@@ -1,0 +1,55 @@
+italian|Two world-class players in a calm Italian. White keeps the pieces on, brings a knight to f5 and breaks through there.|20.Nf5:The knight reaches the square White aims for in the quiet Italian.|32.Rxf6:White gives the rook to open the king.
+evans|Black declines the gambit. White uses the half-open g-file that Black handed over.|9...Nxf3+:This opens the g-file for White's rook.|13.Rxg7:The rook is already deep in Black's position.
+ruy|Black tries a rare defence. White castles queenside and plays against Black's loose pawns.|15.O-O-O:Kings on opposite sides, so both players may attack.|23.Nxb4:White wins a pawn on the queenside.
+scotch|The main line with 4...Bc5. White's knights take over the centre.|10.Nd2:White develops instead of holding on to every pawn.|17.Nd5:A strong centre square for the knight.
+vienna|White plays f4 early, castles queenside and uses the centre pawns in the endgame.|5.f4:The typical Vienna push.|27.c5:The pawns start to roll.
+bishop|White lets the bishop go, keeps a firm grip on d5 and later breaks open the kingside.|6.dxc4:The pawn on c4 controls d5.|18.Nf5:A knight sacrifice that opens the g-file.
+kings-gambit|Black holds the f-pawn with ...g5. White castles queenside and opens lines.|6.g3:White breaks the pawn chain.|15.O-O-O:King to safety, rooks to the centre.
+four-knights|A short attacking game. White gets a knight to h7 and f6 and opens the king.|13.Nh7:The knight attacks f8 and looks at f6.|14.Nf6+:The sacrifice breaks the pawn cover.
+ponziani|White uses the space won in the opening to push the f-pawn.|14.f5:The pawns take space on the kingside.|19.e6:The pawn wedge cramps Black.
+danish|White gets open lines, but Black defends accurately and wins. A useful warning about the risk of a gambit.|4...Nc6:Black stops at one pawn and develops.|15...cxb5:Black accepts the piece and survives the attack.
+alapin|Black takes over the initiative. It shows what happens when White falls behind in development.|9...dxc4:Black opens the position.|13...Bf5:Black develops with threats while White's king sits on f1.
+closed-sicilian|White gains space on the kingside with the f- and g-pawns.|16.f5:The typical push.|17.f6:The pawn locks the bishop out of the game.
+smith-morra|Black declines the gambit with 3...Nf6. White keeps the active pieces into the endgame.|4.e5:The best answer: gain time on the knight.|28.Rxe5:White wins the central pawn.
+two-knights|A quiet 4.d3 line. Black takes the bishop pair and wins with an active king's attack.|7...Nxc4:Black removes the strong Italian bishop.|22...Nh5:The knight heads for g3.
+petrov|White gives a knight on f7 for two pawns, the Cochrane Gambit. Black stays calm and wins.|4.Nxf7:A rare and risky gambit.|25...Ne3:The knight closes the trap.
+philidor|Kings castle on opposite sides and Black's queenside pawns arrive first.|8...b5:Black starts the race at once.|37...Rxb2+:The rook breaks open the king.
+najdorf|Black gives a rook for the knight on c3, a typical Sicilian idea.|20...Rxc3:The sacrifice ruins White's pawns.|30...Nc3:The knight takes over the weak square.
+dragon|Black plays the central break ...d5 in the Yugoslav Attack.|9...d5:The key break when White castles before playing Bc4.|13...Bh6+:Black trades into an active position.
+accelerated-dragon|White plays the bind with c4. Black finds activity on the queenside.|10...Qa5:The queen leaves the back rank with pressure.|16...Nxe4:Black is worse here and looks for complications.
+sveshnikov|From the 2018 World Championship tie-break. Black's centre pawns and pieces outplay White's passed pawn.|7...Nxd5:Black removes the strong knight at once.|25...e4:Black opens the long diagonals.
+taimanov|Black keeps the king in the centre and uses the half-open g-file.|14...gxf6:The doubled pawn opens the g-file.|23...Qxd5:Black calmly takes the knight, because the queen can still escape.
+caro-kann|The Exchange line turns sharp when Black pushes ...e5.|7...e5:Black opens the centre early.|14...Qd7:White has given a piece to attack the king in the centre. Black survives.
+french|A main line of the Classical French. Black opens the f-file and the long diagonal.|12...f5:Black stops White's kingside pawns.|25...cxd3:The passed pawn decides the game.
+scandinavian|Black builds the solid c6 and e6 setup and wins a long endgame.|7...c6:The standard structure.|50...Ke4:The king supports the passed pawn.
+alekhine|White takes the big centre with four pawns. Black attacks it and wins it.|9...c5:Black attacks the base of the centre.|20...e5:Black's own centre pawns start moving.
+pirc|Black delays castling and plays ...b5 first.|9...b5:Queenside play against the castled king.|29...f4:The knight on e3 becomes a monster.
+modern|Black builds a wall of pawns on the queenside while White attacks on the kingside.|12...c4:Black closes the centre, although White keeps the better game.|32...Qxc2+:Black's queen gets there first.
+london|A model London. Black trades on g3, which opens the h-file, and White breaks in the centre.|9.hxg3:The h-file is now open for the rook.|24.e4:The central break.
+queens-gambit|White takes the full centre and turns it into a kingside attack.|15.d5:The pawn break opens lines for the bishops.|19.Bxh7+:The classic bishop hit on h7.
+catalan|White regains the pawn and keeps pressure for the whole game.|9.Qxc4:The pawn is back.|22.d5:The centre opens for White's pieces.
+colle|White starts like a Colle, then changes plan with c4 and attacks before Black castles.|7.c4:Against ...cxd4 White opens the game.|18.Nf6+:The check wrecks Black's pawns.
+trompowsky|White gives a pawn for active bishops and mates on h6.|32.Rxf6:The rook enters, with the b2-bishop lined up behind it.|33.Rxh6#:The g-pawn cannot take, because the b2-bishop pins it to the king.
+torre|White gives the bishop, takes the centre and hits a king that stays in the middle.|4.Bxf6:Bishop for time.|12.Nxd7:Black's king has to come out.
+jobava|White pushes the kingside pawns and sacrifices to reach the king.|5.g4:A typical Jobava push.|20.Qxe6+:The queen enters and the king has no shelter.
+blackmar-diemer|A clean example of White's attack: queen on d2, castle queenside and push the h-pawn.|8.O-O-O:King away, rooks ready.|17.Qh6+:The queen joins in.
+english|White takes the centre and wins the queen with a tactic on e6.|7.d4:White uses the extra centre pawns.|19.Rxe6:If the queen takes the rook, the g5-knight takes the queen.
+reti|Black pushes ...d4 and White undermines it from the side.|3.b4:The standard reaction to ...d4.|34.Rxc4:White gives the rook to bring the queen close to Black's king.
+bird|White gets a small endgame edge and plays it out with an active king and rook.|15.Ne5:The knight reaches the dream square.|33.g4+:The pawns start a mating net.
+nimzo-larsen|White trades the long-diagonal bishops and wins through active rooks.|11.Bxg7:A good trade, because it weakens the king.|26.Rxb7:The rook reaches the seventh rank.
+qgd|Black takes on c4 and expands. The queen endgame shows a world champion's technique.|5...dxc4:Black takes once the pawn move ...a6 supports ...b5.|39...Bxb3:A calm trade into a winning king and pawn race.
+qga|White gets an isolated pawn and pushes it. Black gives up the queen for other pieces and activity.|12.d5:The typical break.|14...Nxf4:Black gives the queen for a rook, a bishop and a pawn.
+slav|Black holds a solid position and slowly wins the queenside.|18...Nd7:The knight heads for the weak squares.|34...b4:The passed pawns decide.
+semi-slav|The Moscow line. Black breaks with ...e5 and wins the endgame.|12...e5:The break Black prepares in this line.|16...Qe6:Black has the bishop pair and full activity.
+tarrasch|Black pushes the isolated pawn and gets active pieces.|10...d4:The lone pawn becomes a strength.|20...Rad8:Every black piece is in play.
+kings-indian|Black attacks on the kingside, then wins the endgame with a passed pawn.|14...f5:The typical break.|43...e4:The pawn starts its run.
+nimzo-indian|Black gives the bishop for the knight and plays against White's c-pawn.|12...Bxc3:The Nimzo trade.|29...Rc2:The rook enters on the weakened file.
+queens-indian|White holds more space, but Black's pieces find the holes around the king.|20...b5:Black gains c4 for the knight.|39...Bxd4:The long diagonal opens.
+bogo-indian|Black trades the dark bishops and attacks along the f-file.|5...Bxd2+:The simple Bogo trade.|13...f5:Black grabs e4.
+grunfeld|White wins this one. It shows how the Russian System puts Black under pressure.|6.Qxc4:The queen comes out early to support e4.|34.Bxf7+:A final tactic on the weakest square.
+old-indian|Black starts with ...d6 and ...Nbd7, then switches to a g7-bishop. The ...f5 plan wins space.|13...f5:The break against the closed centre.|16...f3:The pawn shuts in White's bishop.
+dutch|Black plays ...g5 and brings the queen to h5.|10...Qe8:The queen heads for h5.|32...Nde3:A bold sacrifice. Stockfish is not convinced, but it is hard to meet.
+benoni|White breaks with e5 and gets the better game, but Black fights back.|14.e5:White's main break.|19...Qxf6:Black is a pawn up, but White's pawn on d7 is dangerous.
+benko|White gives the pawn back and Black gets a strong centre.|5.e3:A quiet way to accept.|16...fxg6:The f-file opens.
+budapest|Black uses the rook lift along the sixth rank, the best-known Budapest plan.|11...Ra6:The rook heads for the kingside.|16...Qh4:Queen and rook aim at h2.
+albin|Black regains the pawn with ...Nge7 and ...Ng6 and then outplays White in the middlegame.|7...Ngxe5:The pawn is back.|28...Nf3+:The knight jumps in with check.

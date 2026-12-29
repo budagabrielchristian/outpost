@@ -1,6 +1,7 @@
 import { Chess, DEFAULT_POSITION } from "chess.js";
 import { savedReview, type ReviewSummary } from "@/lib/engine/review";
 import { factsOf, type Phase } from "@/lib/engine/score";
+import { GUIDES } from "@/lib/guide-index";
 import { openingFor, type loadBook } from "@/lib/openings";
 import { OPENING_PICKS, type OpeningPick, type Slot, type Style } from "@/lib/opening-picks";
 import { THEMES } from "@/lib/puzzles";
@@ -52,7 +53,12 @@ const ERRORS = new Set(["mistake", "blunder", "miss"]);
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-export const openingLink = (moves: string[], color: Color) => `/openings?line=${encodeURIComponent(moves.join(","))}&side=${color}`;
+/** Our own guide when the line has one for this side, or the explorer opened on the line. */
+export function openingLink(moves: string[], color: Color) {
+  const line = moves.join(" ");
+  const guide = GUIDES.filter((g) => g.side === color && `${line} `.startsWith(`${g.moves} `)).sort((a, b) => b.moves.length - a.moves.length)[0];
+  return guide ? `/openings?open=${guide.slug}` : `/openings?line=${encodeURIComponent(moves.join(","))}&side=${color}`;
+}
 
 export function themeRows(themes: ThemeStats | undefined): { rows: ThemeRow[]; usual: number } {
   const all = THEMES.map((t) => {
@@ -96,6 +102,11 @@ function digest(g: GameInput): Digest | null {
   }
   digests.set(key, d);
   return d;
+}
+
+/** The first moves of a game and the position after each, for comparing with theory. */
+export function openingSteps(g: GameInput): { startFen: string; sans: string[]; fens: string[] } | null {
+  return digest(g);
 }
 
 /** Reads the games a few milliseconds at a time, so the page stays smooth. Resolves false if stopped. */

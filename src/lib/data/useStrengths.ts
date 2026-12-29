@@ -13,6 +13,7 @@ type Book = Awaited<ReturnType<typeof loadBook>>;
 type Raw = { games: GameInput[]; /** False while the games are still coming, so the report never shows a half answer. */ gamesLoaded?: boolean; themes?: ThemeStats; puzzles: number; rating?: number; linked?: LinkedAccounts };
 
 const NO_GAMES: OnlineGame[] = [];
+const NO_READ: GameInput[] = [];
 
 /** Linked games are asked for once per visit, not on every page. */
 const onlineCache = new Map<string, Promise<OnlineGame[]>>();
@@ -69,7 +70,7 @@ export function useStrengthsFrom({ games, gamesLoaded = true, themes, puzzles, r
     };
   }, [all, gamesLoaded]);
   const data = useMemo(() => buildStrengths({ games: read ?? [], themes, puzzles, rating, book }), [read, themes, puzzles, rating, book]);
-  return { data, onlineGames: extra.length, ready: read !== null && (book !== null || !read.length) };
+  return { data, games: read ?? NO_READ, onlineGames: extra.length, ready: read !== null && (book !== null || !read.length) };
 }
 
 /** The signed-in player's (or guest's) own report. */

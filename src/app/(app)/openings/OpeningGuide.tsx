@@ -5,9 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, ExternalLink, GraduationCap, Loader2, PlayCircle, RefreshCcw, Sparkles, TriangleAlert } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { useIsGuest } from "@/lib/data/session";
+import { soundLines } from "@/lib/guides";
 import { lichessStudies, resourceLink, type OpeningGuide } from "@/lib/opening-guide";
 
-const key = (eco: string, name: string, side: string) => `outpost.openingGuide.${eco}|${name}|${side}`;
+const key = (eco: string, name: string, side: string) => `outpost.openingGuide2.${eco}|${name}|${side}`;
 
 /** "Study this opening": an AI guide with plans, traps and key lines, plus searches for videos, studies and books. */
 export function OpeningGuidePanel({
@@ -50,8 +51,11 @@ export function OpeningGuidePanel({
       });
       const data = await res.json();
       if (!res.ok) return setState({ error: data.error ?? "Something went wrong." });
-      setGuide(data.guide);
-      localStorage.setItem(k, JSON.stringify(data.guide));
+      // The AI slips on moves, so Stockfish goes over every line and the ones that don't hold up are dropped.
+      const raw = data.guide as OpeningGuide;
+      const checked: OpeningGuide = { ...raw, keyLines: await soundLines(moves, raw.keyLines, false), traps: await soundLines(moves, raw.traps, true) };
+      setGuide(checked);
+      localStorage.setItem(k, JSON.stringify(checked));
       setState({});
     } catch {
       setState({ error: "Couldn't reach the server." });
@@ -80,7 +84,7 @@ export function OpeningGuidePanel({
       <AnimatePresence mode="wait" initial={false}>
         {state.loading ? (
           <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-2.5 px-5 py-6 text-sm text-muted">
-            <Loader2 size={16} className="animate-spin text-accent" /> Putting the guide together…
+            <Loader2 size={16} className="animate-spin text-accent" /> Writing the guide and checking its lines with Stockfish…
           </motion.div>
         ) : guide ? (
           <motion.div key="guide" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 px-5 py-5 text-sm">
@@ -165,7 +169,7 @@ export function OpeningGuidePanel({
                     <ExternalLink size={13} className="shrink-0 text-faint group-hover:text-accent" />
                   </a>
                 </div>
-                <p className="mt-2 text-[11px] text-faint">Written by AI: check lines on the board, and books before buying. Links open a search on that site.</p>
+                <p className="mt-2 text-[11px] text-faint">Written by AI. Stockfish checked the lines, but not the text. Links open a search on that site.</p>
               </div>
             )}
           </motion.div>
