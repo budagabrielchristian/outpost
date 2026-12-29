@@ -51,12 +51,13 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   // The auth library reads the clock (token expiry); mark this as per-request work first.
   await connection();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // The token's signature is verified here, without a trip to the auth server. Actions that change
+  // something still use getUser().
+  const { data: auth } = await supabase.auth.getClaims();
+  const user = auth?.claims;
   if (!user) return null;
   const [{ data: profile }, { data: admin }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.from("profiles").select("*").eq("id", user.sub).single(),
     supabase.rpc("am_i_admin"),
   ]);
   if (!profile) return null;

@@ -3,64 +3,60 @@
 /* Dark is the default theme; [data-theme="light"] overrides it. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+ * The look: a tournament poster. Flat amber, ink and bone; one type family (Archivo),
+ * condensed and heavy for headings; square corners; lines instead of shadows.
+ * Not here on purpose: gradients, glows, glass, pill badges, fade-ups on every element.
+ */
+
 /* ───────────────────────── tokens ───────────────────────── */
 
 :root,
 [data-theme="dark"] {
-  /* Warm near-blacks: one hue family, so grays never fight each other. */
-  --bg: #0b0a09;
-  --surface: #141311;
-  --surface-2: #1c1a17;
-  --surface-3: #26231f;
-  --line: rgb(255 238 214 / 0.075);
-  --line-strong: rgb(255 238 214 / 0.14);
-  --text: #f3f0ea;
-  --muted: #9b958b;
-  --faint: #645f57;
-  --accent: #f3a53c;
-  --accent-strong: #f7b552;
-  --accent-ink: #1c1306;
-  --accent-soft: rgb(243 165 60 / 0.12);
-  --accent-glow: rgb(243 165 60 / 0.35);
-  --danger: #f0605f;
-  --success: #45cf8f;
-
-  /* Surfaces: a faint top-lit sheen over the base colour. */
-  --card-bg: linear-gradient(180deg, rgb(255 246 232 / 0.035), rgb(255 246 232 / 0) 55%), var(--surface);
-  --card-edge: inset 0 1px 0 rgb(255 246 232 / 0.05);
-  --shadow: var(--card-edge), 0 1px 2px rgb(5 3 0 / 0.4), 0 16px 40px -20px rgb(5 3 0 / 0.8);
-  --shadow-lift: var(--card-edge), 0 2px 4px rgb(5 3 0 / 0.4), 0 24px 56px -20px rgb(5 3 0 / 0.9);
-  --glass: rgb(20 19 17 / 0.62);
-  --ambient: rgb(243 165 60 / 0.075);
-  --grain-opacity: 0.045;
+  --bg: #12110f;
+  --surface: #1a1917;
+  --surface-2: #23211e;
+  --surface-3: #2f2c28;
+  --line: #2f2c28;
+  --line-strong: #4a463f;
+  --text: #edeae3;
+  --muted: #aaa499;
+  --faint: #8c867b;
+  /* Amber as a fill (always with ink on it), and amber as text on the page. */
+  --accent: #f2a33a;
+  --accent-strong: #ffb554;
+  --accent-ink: #12110f;
+  --accent-text: #f2a33a;
+  --accent-soft: #2e2415;
+  /* Chart marks: needs work, in between, fine. */
+  --mark: #f2a33a;
+  --mark-mid: #6f695f;
+  --mark-ok: #edeae3;
+  --danger: #f0716b;
+  --success: #4fc68d;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f6f4ef;
-  --surface: #fffefb;
-  --surface-2: #f1eee7;
-  --surface-3: #e7e3da;
-  --line: rgb(60 44 20 / 0.09);
-  --line-strong: rgb(60 44 20 / 0.16);
-  --text: #1a1814;
-  --muted: #6d675d;
-  --faint: #a49e93;
-  --accent: #e08a0e;
-  --accent-strong: #c97a08;
-  --accent-ink: #ffffff;
-  --accent-soft: rgb(224 138 14 / 0.1);
-  --accent-glow: rgb(224 138 14 / 0.28);
-  --danger: #d6403f;
-  --success: #16a46c;
-
-  --card-bg: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 60%), var(--surface);
-  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --shadow: var(--card-edge), 0 1px 2px rgb(60 44 20 / 0.06), 0 14px 36px -18px rgb(60 44 20 / 0.22);
-  --shadow-lift: var(--card-edge), 0 2px 4px rgb(60 44 20 / 0.07), 0 22px 50px -18px rgb(60 44 20 / 0.3);
-  --glass: rgb(255 254 251 / 0.7);
-  --ambient: rgb(224 138 14 / 0.07);
-  --grain-opacity: 0.03;
+  --bg: #edeae3;
+  --surface: #f7f5f0;
+  --surface-2: #e4e0d7;
+  --surface-3: #d6d1c6;
+  --line: #d3cec2;
+  --line-strong: #a8a294;
+  --text: #12110f;
+  --muted: #57534a;
+  --faint: #6b665c;
+  --accent: #f2a33a;
+  --accent-strong: #e2922a;
+  --accent-ink: #12110f;
+  --accent-text: #8a4f00;
+  --accent-soft: #f6dfb9;
+  --mark: #c26c00;
+  --mark-mid: #857f72;
+  --mark-ok: #12110f;
+  --danger: #b3302b;
+  --success: #0f7048;
   color-scheme: light;
 }
 
@@ -78,13 +74,25 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --text-color-accent: var(--accent-text);
+  --color-mark: var(--mark);
+  --color-mark-mid: var(--mark-mid);
+  --color-mark-ok: var(--mark-ok);
   --color-danger: var(--danger);
   --color-success: var(--success);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-archivo);
   --font-mono: var(--font-geist-mono);
-  --shadow-card: var(--shadow);
-  --shadow-lift: var(--shadow-lift);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Square corners everywhere. rounded-full is kept for real circles. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
 
 /* ───────────────────────── base ───────────────────────── */
@@ -95,24 +103,30 @@ html {
 }
 
 body {
-  background-color: var(--bg);
-  /* A soft amber light from the top right, like a lamp over the board. */
-  background-image:
-    radial-gradient(1100px 520px at 85% -8%, var(--ambient), transparent 65%),
-    radial-gradient(700px 420px at 10% -10%, rgb(255 246 232 / 0.02), transparent 70%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  background: var(--bg);
   color: var(--text);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "ss01", "cv11";
-  transition: background-color 300ms ease, color 300ms ease;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
 h1,
 h2,
 h3 {
   text-wrap: balance;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
+}
+
+/* Poster type: page titles and big numbers. */
+h1,
+.display {
+  font-stretch: 68%;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 0.94;
+  text-transform: uppercase;
+  word-spacing: 0.06em;
+}
+h2 {
+  font-stretch: 88%;
 }
 
 p {
@@ -120,8 +134,8 @@ p {
 }
 
 ::selection {
-  background: var(--accent-glow);
-  color: var(--text);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 * {
@@ -130,20 +144,8 @@ p {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-  border-radius: 6px;
-}
-
-/* Film grain over everything, so flat surfaces don't feel sterile. */
-.grain {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
 }
 
 /* Board coordinates and pieces should never be selectable */
@@ -161,66 +163,18 @@ p {
 /* ───────────────────────── surfaces ───────────────────────── */
 
 .card {
-  background: var(--card-bg);
+  background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow);
 }
 
-/* Interactive cards rise a little and catch the light under the cursor. */
 .card-hover {
   transition:
-    transform 400ms var(--ease-out-expo),
-    box-shadow 400ms var(--ease-out-expo),
-    border-color 200ms ease;
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 .card-hover:hover {
-  transform: translateY(-2px);
+  background: var(--surface-2);
   border-color: var(--line-strong);
-  box-shadow: var(--shadow-lift);
-}
-.card-hover:active {
-  transform: translateY(0) scale(0.995);
-  transition-duration: 120ms;
-}
-
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-}
-
-/* Spotlight: a glow and a lit border that follow the pointer (set by <SpotlightTracker />). */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before,
-.spotlight::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: 0;
-  transition: opacity 400ms ease;
-}
-.spotlight::before {
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 45%);
-}
-.spotlight::after {
-  inset: -1px;
-  padding: 1px;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--accent-glow), transparent 55%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-.spotlight:hover::before,
-.spotlight:hover::after {
-  opacity: 1;
 }
 
 /* ───────────────────────── buttons ───────────────────────── */
@@ -228,43 +182,37 @@ p {
 .btn {
   transition:
     transform 160ms var(--ease-out-expo),
-    background-color 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease,
-    box-shadow 300ms ease,
-    filter 200ms ease;
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 .btn:active {
   transform: scale(0.97);
 }
 
+/* An arrow leans toward where the link goes. */
+.lucide-arrow-right {
+  transition: translate 240ms var(--ease-out-expo);
+}
+:is(a, button):hover > .lucide-arrow-right {
+  translate: 4px 0;
+}
+
 .btn-primary {
   color: var(--accent-ink);
-  background: linear-gradient(180deg, var(--accent-strong), var(--accent));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 1px 2px rgb(0 0 0 / 0.25),
-    0 8px 22px -10px var(--accent-glow);
+  background: var(--accent);
 }
 .btn-primary:hover {
-  filter: brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 1px 2px rgb(0 0 0 / 0.25),
-    0 12px 30px -8px var(--accent-glow);
+  background: var(--accent-strong);
 }
 
 .btn-secondary {
   color: var(--text);
-  background: var(--card-bg);
   border: 1px solid var(--line-strong);
-  box-shadow: var(--card-edge), 0 1px 2px rgb(0 0 0 / 0.15);
 }
 .btn-secondary:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line-strong));
   background: var(--surface-2);
+  border-color: var(--text);
 }
 
 .btn-ghost {
@@ -275,64 +223,190 @@ p {
   background: var(--surface-2);
 }
 
+/* On a flat amber block: ink buttons, never amber ones. */
+.btn-ink {
+  color: #edeae3;
+  background: #12110f;
+}
+.btn-ink:hover {
+  background: #35312a;
+}
+.btn-ink-line {
+  color: #12110f;
+  border: 2px solid #12110f;
+}
+.btn-ink-line:hover {
+  color: #edeae3;
+  background: #12110f;
+}
+.on-amber :focus-visible {
+  outline-color: #12110f;
+}
+
 /* ───────────────────────── motion ───────────────────────── */
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
+/*
+ * One idea everywhere: flat slabs that wipe across, and type and bars that respond to them.
+ * Only clip-path, transform and opacity move. (font-stretch moves too, on a few single words.)
+ */
+:root {
+  --ease-wipe: cubic-bezier(0.65, 0, 0.15, 1);
+}
+
+/* Page change (PageWipe.tsx). Pages open on the other side of a thin amber edge. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.wipe-page),
+::view-transition-group(.wipe-old) {
+  animation: none;
+}
+::view-transition-old(.wipe-old) {
+  animation: stay 440ms both;
+}
+::view-transition-new(.wipe-page) {
+  animation: wipe-page 440ms var(--ease-wipe) both;
+}
+::view-transition-group(.wipe-edge) {
+  background: var(--accent);
+  z-index: 10;
+  animation: wipe-edge 440ms var(--ease-wipe) both;
+}
+@keyframes stay {
+  from,
   to {
     opacity: 1;
-    transform: none;
+  }
+}
+@keyframes wipe-page {
+  from {
+    clip-path: inset(0 102.5% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wipe-edge {
+  from {
+    clip-path: inset(0 100% 0 -2.5%);
+  }
+  to {
+    clip-path: inset(0 -2.5% 0 100%);
   }
 }
 
+/* On phones the bars stay put above the wipe. */
+:root:not(.theme-wipe) .bar-top {
+  view-transition-name: bar-top;
+}
+:root:not(.theme-wipe) .bar-bottom {
+  view-transition-name: bar-bottom;
+}
+::view-transition-group(bar-top),
+::view-transition-group(bar-bottom) {
+  z-index: 30;
+  animation: none;
+}
+::view-transition-old(bar-top),
+::view-transition-old(bar-bottom) {
+  display: none;
+}
+::view-transition-new(bar-top),
+::view-transition-new(bar-bottom) {
+  animation: none;
+}
+
+/* A picture that stays on screen between two views (the opponent, from the picker to the board). */
+::view-transition-group(.carry) {
+  z-index: 20;
+  animation-duration: 440ms;
+  animation-timing-function: var(--ease-wipe);
+}
+
+/* Light and dark: the new theme drops down over the old one. */
+:root.theme-wipe::view-transition-old(root) {
+  animation: stay 520ms both;
+}
+:root.theme-wipe::view-transition-new(root) {
+  animation: theme-wipe 520ms var(--ease-wipe) both;
+}
+@keyframes theme-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* An amber block that wipes open, with its words following. */
+.slab {
+  animation: wipe-page 620ms var(--ease-wipe) backwards;
+}
+.slab > * {
+  animation: follow 520ms var(--ease-out-expo) 260ms backwards;
+}
+@keyframes follow {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+/* Bars grow from the axis; their numbers arrive when they stop. --i staggers the rows. */
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 700ms var(--ease-out-expo) calc(var(--i, 0) * 55ms) backwards;
+}
+.grow-label {
+  animation: fade 260ms ease calc(var(--i, 0) * 55ms + 380ms) backwards;
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
 @keyframes fade {
   from {
     opacity: 0;
   }
 }
 
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
+/* A single poster word pressed from wide to condensed. */
+.press {
+  animation: press 900ms var(--ease-out-expo) backwards;
+}
+@keyframes press {
+  from {
+    font-stretch: 112%;
+    opacity: 0;
   }
 }
 
-/* Each page fades up on arrival. "backwards" fill leaves no transform behind afterwards. */
-.page-enter {
-  animation: rise 550ms var(--ease-out-expo) backwards;
+/* Big menu words widen under the pointer. */
+.stretch-hover {
+  transition: font-stretch 320ms var(--ease-out-expo);
+}
+a:hover > .stretch-hover,
+a:focus-visible > .stretch-hover {
+  font-stretch: 100%;
 }
 
-.rise {
-  animation: rise 650ms var(--ease-out-expo) backwards;
+/* Inside InView.tsx these wait until they are on screen. */
+@media (scripting: enabled) {
+  .inview:not([data-in]) :is(.slab, .slab > *, .grow-x, .grow-label, .press) {
+    animation-play-state: paused;
+  }
 }
-
-/* Children cascade in one after another. */
-.stagger > * {
-  animation: rise 650ms var(--ease-out-expo) backwards;
-}
-.stagger > *:nth-child(1) { animation-delay: 40ms; }
-.stagger > *:nth-child(2) { animation-delay: 90ms; }
-.stagger > *:nth-child(3) { animation-delay: 140ms; }
-.stagger > *:nth-child(4) { animation-delay: 190ms; }
-.stagger > *:nth-child(5) { animation-delay: 240ms; }
-.stagger > *:nth-child(6) { animation-delay: 290ms; }
-.stagger > *:nth-child(7) { animation-delay: 340ms; }
-.stagger > *:nth-child(8) { animation-delay: 390ms; }
-.stagger > *:nth-child(9) { animation-delay: 440ms; }
-.stagger > *:nth-child(n + 10) { animation-delay: 480ms; }
-
-.delay-1 { animation-delay: 80ms; }
-.delay-2 { animation-delay: 160ms; }
-.delay-3 { animation-delay: 240ms; }
-.delay-4 { animation-delay: 320ms; }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+  background: var(--surface-2);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -343,5 +417,13 @@ p {
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .inview :is(.slab, .slab > *, .grow-x, .grow-label, .press) {
+    animation: none !important;
   }
 }

@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button, Input, Label } from "@/components/ui";
 import { requestPasswordReset, updatePassword, type FormState } from "./actions";
+import { keepForm } from "@/lib/keep-form";
 
 function ErrorLine({ state }: { state: FormState }) {
   return (
@@ -32,7 +33,7 @@ export function ForgotForm() {
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepForm(action)} className="flex flex-col gap-4">
       <div>
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required />
@@ -54,7 +55,7 @@ export function ForgotForm() {
 export function ResetForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(updatePassword, undefined);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepForm(action)} className="flex flex-col gap-4">
       <div>
         <Label htmlFor="password">New password</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />

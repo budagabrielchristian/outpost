@@ -15,10 +15,12 @@ type Body = {
   result: string;
   opening?: string | null;
   player: "w" | "b";
-  accuracy: { w: number; b: number };
+  accuracy: { w: number | null; b: number | null };
   estimatedRatings?: { w: number | null; b: number | null };
   moves: MoveIn[];
 };
+
+const pct = (v: unknown) => (typeof v === "number" ? `${v}%` : "too few moves to judge");
 
 function isBody(b: unknown): b is Body {
   const x = b as Body;
@@ -67,7 +69,7 @@ export async function POST(request: NextRequest) {
 
 Game: ${clip(body.white, 60)} (White) vs ${clip(body.black, 60)} (Black), result ${clip(body.result, 10)}.
 Opening: ${clip(body.opening ?? "unknown", 120)}.
-Engine accuracy: White ${body.accuracy.w}%, Black ${body.accuracy.b}%.${estimateLine(body.estimatedRatings)}
+Engine accuracy (undecided moves only): White ${pct(body.accuracy?.w)}, Black ${pct(body.accuracy?.b)}.${estimateLine(body.estimatedRatings)}
 
 Moves with engine classification and evaluation (positive = White better):
 ${moveLines}

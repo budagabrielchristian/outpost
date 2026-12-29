@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/data/session";
 import { readLocal, writeLocal } from "@/lib/data/synced";
 
-const FREE = ["/welcome", "/login", "/signup", "/auth", "/play", "/reset", "/forgot"];
+const FREE = ["/welcome", "/coaches", "/login", "/signup", "/auth", "/play", "/reset", "/forgot"];
 
 /** Sends a signed-in account that has never seen the welcome flow to /welcome, once. */
 export function OnboardingGate() {

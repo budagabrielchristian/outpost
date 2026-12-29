@@ -33,8 +33,8 @@ export async function POST(_: NextRequest, ctx: RouteContext<"/api/lessons/[id]/
   /* ── evidence ── */
   const facts: string[] = [];
   const ratings = byKey.ratings as { bots?: { r: number; games: number }; puzzles?: { r: number; games: number } } | undefined;
-  if (ratings?.bots?.games) facts.push(`Outpost bot rating ${Math.round(ratings.bots.r)} over ${ratings.bots.games} games.`);
-  if (ratings?.puzzles?.games) facts.push(`Outpost puzzle rating ${Math.round(ratings.puzzles.r)}.`);
+  if (ratings?.bots?.games) facts.push(`Boardside bot rating ${Math.round(ratings.bots.r)} over ${ratings.bots.games} games.`);
+  if (ratings?.puzzles?.games) facts.push(`Boardside puzzle rating ${Math.round(ratings.puzzles.r)}.`);
 
   const puzzleStats = byKey.puzzleStats as { themes?: Record<string, { s: number; f: number }> } | undefined;
   const themes = Object.entries(puzzleStats?.themes ?? {})
@@ -51,7 +51,7 @@ export async function POST(_: NextRequest, ctx: RouteContext<"/api/lessons/[id]/
   }
 
   const { positions, gameLines } = mistakesFrom(games ?? []);
-  if (gameLines.length) facts.push(`Reviewed Outpost games (newest first):\n${gameLines.join("\n")}`);
+  if (gameLines.length) facts.push(`Reviewed Boardside games (newest first):\n${gameLines.join("\n")}`);
   if (positions.length) {
     facts.push(
       `Biggest mistakes from those games (use the ids to attach positions to blocks):\n${positions
@@ -88,7 +88,7 @@ Find what is not working for this student and plan the lesson. Return JSON only,
   "summary": "2-3 sentences for the coach: the student's main problems and the lesson's aim",
   "weaknesses": [{"title": "short name", "evidence": "one sentence citing the data above"}],
   "blocks": [{"minutes": 10, "title": "short title", "kind": one of ${BLOCK_KINDS.map((k) => `"${k}"`).join(", ")}, "goal": "one sentence", "steps": ["2-4 concrete things to do with the student"], "positions": ["p1"]}],
-  "homework": ["2-3 concrete tasks for the week, e.g. puzzle themes or openings to practise on Outpost"]
+  "homework": ["2-3 concrete tasks for the week, e.g. puzzle themes or openings to practise on Boardside"]
 }
 Rules: 2-4 weaknesses. 3-6 blocks whose minutes add up to exactly ${total}. Start with a short warm-up; end with a short wrap-up. Attach mistake positions (by id, only ids listed above) to the blocks where they will be discussed; each id at most once. Be specific to this student's data, plain English, no invented games or moves.`;
 
@@ -140,7 +140,7 @@ function mistakesFrom(games: GameRow[]) {
     const mine = r.classes.filter((_, i) => history[i]?.color === g.color);
     const count = (c: string) => mine.filter((x) => x === c).length;
     gameLines.push(
-      `- vs ${g.opponent} (${day(g.created_at)}), ${g.color === "w" ? "White" : "Black"}, ${g.result}, accuracy ${r.accuracy[g.color]}%, ${
+      `- vs ${g.opponent} (${day(g.created_at)}), ${g.color === "w" ? "White" : "Black"}, ${g.result}, accuracy ${r.accuracy[g.color] ?? "unknown (few open moves)"}${r.accuracy[g.color] === null ? "" : "%"}, ${
         r.opening?.name ?? "opening unknown"
       }: ${count("blunder")} blunders, ${count("mistake")} mistakes, ${count("miss")} misses`,
     );

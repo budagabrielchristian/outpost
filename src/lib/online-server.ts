@@ -2,7 +2,7 @@ import "server-only";
 import type { OnlineGame, OnlineProfile } from "./online";
 
 // Public data only: no keys, no sign-in. Both sites ask API clients to identify themselves.
-const HEADERS = { "user-agent": "Outpost chess trainer (coach tool)" };
+const HEADERS = { "user-agent": "Boardside chess trainer (coach tool)" };
 const MAX_GAMES = 25;
 
 async function getJson(url: string, accept = "application/json") {

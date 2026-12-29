@@ -10,7 +10,7 @@ export function EvalBar({ score, flipped }: { score: number; flipped?: boolean }
   const label = formatScore(score).replace("+", "");
   const whiteAhead = score >= 0;
   return (
-    <div className="relative w-6 shrink-0 overflow-hidden rounded-[5px] bg-[#3a3a40]" style={{ transform: flipped ? "rotate(180deg)" : undefined }}>
+    <div className="relative w-6 shrink-0 overflow-hidden rounded-md bg-[#3a3a40]" style={{ transform: flipped ? "rotate(180deg)" : undefined }}>
       <motion.div
         className="absolute inset-x-0 bottom-0 bg-[#efefef]"
         initial={false}

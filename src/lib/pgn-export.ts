@@ -18,7 +18,7 @@ export function pgnFileName(pgn: string) {
   const date = tag(pgn, "Date").replace(/\./g, "-").replace(/\?/g, "");
   const players = [tag(pgn, "White"), tag(pgn, "Black")].filter(Boolean).map(slug);
   const name = [date, players.join("-vs-")].filter(Boolean).join("-");
-  return `${name || "outpost-game"}.pgn`;
+  return `${name || "boardside-game"}.pgn`;
 }
 
 /** Tags worth keeping; the rest (clocks, links, time zones, site extras) is noise. */

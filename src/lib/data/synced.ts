@@ -15,7 +15,7 @@ type PushResult = { ok: true } | { ok: false; current?: { v: unknown; t: number 
 async function pushRemote(supabase: SupabaseClient, userId: string, key: string, value: unknown, t: number): Promise<PushResult> {
   if (!CHECKED.has(key)) {
     const { error } = await supabase.from("user_data").upsert({ user_id: userId, key, value, updated_at: new Date(t).toISOString() });
-    if (error) console.warn(`Outpost sync: couldn't save ${key}`, error.message);
+    if (error) console.warn(`Boardside sync: couldn't save ${key}`, error.message);
     return error ? { ok: false } : { ok: true };
   }
   if ((refusedUntil.get(key) ?? 0) > Date.now()) return { ok: false };
@@ -29,10 +29,10 @@ async function pushRemote(supabase: SupabaseClient, userId: string, key: string,
     // The account's copy wins; don't retry this value for a minute.
     refusedUntil.set(key, Date.now() + 60_000);
     const body = (await res.json().catch(() => null)) as { current?: unknown; t?: number } | null;
-    console.warn(`Outpost sync: the server didn't accept ${key}; using the account's copy.`);
+    console.warn(`Boardside sync: the server didn't accept ${key}; using the account's copy.`);
     return body && body.current != null ? { ok: false, current: { v: body.current, t: body.t ?? Date.now() } } : { ok: false };
   }
-  console.warn(`Outpost sync: couldn't save ${key}`);
+  console.warn(`Boardside sync: couldn't save ${key}`);
   return { ok: false };
 }
 
@@ -66,12 +66,15 @@ export function writeLocal<T>(owner: string, key: string, v: T, t = Date.now()) 
 /**
  * A value saved in this browser and, when signed in, in Supabase (user_data table).
  * The newer copy wins when the page loads.
+ * Returns [value, update, loaded, shown]. `shown` is true as soon as there is something to display;
+ * anything that builds on the value (a new rating, a new week) must wait for `loaded`.
  */
 export function useSynced<T>(key: string, initial: T) {
   const { supabase, userId } = useSession();
   const owner = userId ?? "guest";
   const [value, setValue] = useState<T>(initial);
   const [loaded, setLoaded] = useState(false);
+  const [cached, setCached] = useState(false);
   const valueRef = useRef(value);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialRef = useRef(initial);
@@ -83,6 +86,7 @@ export function useSynced<T>(key: string, initial: T) {
     const start = local ? local.v : initialRef.current;
     valueRef.current = start;
     setValue(start);
+    setCached(!!local);
     // Signed in: "loaded" waits for the account's copy, so nothing builds on a stale local value
     // (a new league week, a fresh rating). A slow network gives up after a few seconds.
     const signedIn = !!(supabase && userId);
@@ -158,11 +162,11 @@ export function useSynced<T>(key: string, initial: T) {
     [key, owner, supabase, userId],
   );
 
-  return [value, update, loaded] as const;
+  return [value, update, loaded, loaded || cached] as const;
 }
 
 /** Everything useSynced stores. Games and XP have their own tables and are handled elsewhere. */
-export const SYNCED_KEYS = ["ratings", "puzzleStats", "repertoires", "srs", "linkedAccounts", "onboarding", "botLeague", "lessonChecks"] as const;
+export const SYNCED_KEYS = ["ratings", "puzzleStats", "repertoires", "srs", "linkedAccounts", "onboarding", "botLeague", "lessonChecks", "daily"] as const;
 
 /**
  * One pass after sign-in: copies this browser's progress to the account, so nothing waits on
@@ -172,7 +176,7 @@ export const SYNCED_KEYS = ["ratings", "puzzleStats", "repertoires", "srs", "lin
 export async function syncAllLocal(supabase: SupabaseClient, userId: string): Promise<number> {
   const { data: remote, error } = await supabase.from("user_data").select("key, updated_at").eq("user_id", userId);
   if (error) {
-    console.warn("Outpost sync: couldn't read the account", error.message);
+    console.warn("Boardside sync: couldn't read the account", error.message);
     return 0;
   }
   const remoteT = new Map((remote ?? []).map((r) => [r.key as string, new Date(r.updated_at as string).getTime()]));

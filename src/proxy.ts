@@ -23,9 +23,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Checks the token's signature here (and refreshes it when it has expired). getUser() would ask
+  // the auth server on every page and every prefetch. The database still checks each query itself.
+  const { data: auth } = await supabase.auth.getClaims();
+  const user = auth?.claims.sub ?? null;
 
   const path = request.nextUrl.pathname;
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
@@ -35,9 +36,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Guests get the landing page at "/". The address stays the same.
+  if (!user && path === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/landing";
+    const landing = NextResponse.rewrite(url, { request });
+    response.cookies.getAll().forEach((c) => landing.cookies.set(c));
+    return landing;
+  }
+
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3|wav)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|data/|engine/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3|wav)$).*)"],
 };

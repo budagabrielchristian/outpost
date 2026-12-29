@@ -1,7 +1,5 @@
 "use client";
 
-import { Chess } from "chess.js";
-
 /** Opening names from the Lichess chess-openings dataset (CC0). */
 
 export type OpeningLine = { eco: string; name: string; moves: string[] };
@@ -9,10 +7,8 @@ export type Continuation = { san: string; lines: number; name?: string };
 
 type Book = {
   lines: OpeningLine[];
-  /** Position key → the opening named exactly at that position. */
-  named: Map<string, { eco: string; name: string }>;
-  /** Position key → moves played from it in the dataset. */
-  next: Map<string, Map<string, { lines: number; name?: string }>>;
+  /** Position key → [line that names this position or -1, moves played from it as "san count line ..."]. */
+  pos: Record<string, [number, string]>;
 };
 
 let bookPromise: Promise<Book> | null = null;
@@ -22,64 +18,38 @@ export function positionKey(fen: string) {
   return fen.split(" ").slice(0, 4).join(" ");
 }
 
+/** The index is worked out ahead of time by scripts/build-book.mjs; replaying it here froze the page for seconds. */
 export function loadBook(): Promise<Book> {
-  if (!bookPromise) {
-    bookPromise = fetch("/data/openings.json")
-      .then((r) => r.json() as Promise<[string, string, string][]>)
-      .then((rows) => {
-        const lines: OpeningLine[] = rows.map(([eco, name, moves]) => ({ eco, name, moves: moves.split(" ") }));
-        const named = new Map<string, { eco: string; name: string }>();
-        const next = new Map<string, Map<string, { lines: number; name?: string }>>();
-        for (const line of lines) {
-          const chess = new Chess();
-          for (let i = 0; i < line.moves.length; i++) {
-            const key = positionKey(chess.fen());
-            const san = line.moves[i];
-            chess.move(san);
-            let m = next.get(key);
-            if (!m) next.set(key, (m = new Map()));
-            const entry = m.get(san) ?? { lines: 0 };
-            entry.lines++;
-            m.set(san, entry);
-          }
-          const endKey = positionKey(chess.fen());
-          const existing = named.get(endKey);
-          // Prefer the shorter (more general) name when two lines reach the same position.
-          if (!existing || line.name.length < existing.name.length) named.set(endKey, { eco: line.eco, name: line.name });
-        }
-        // Label each continuation with the name of the position it reaches, if any.
-        for (const [key, moves] of next) {
-          const chess = new Chess(key + " 0 1");
-          for (const [san, entry] of moves) {
-            const c = new Chess(chess.fen());
-            c.move(san);
-            entry.name = named.get(positionKey(c.fen()))?.name;
-          }
-        }
-        return { lines, named, next };
-      });
-  }
+  bookPromise ??= fetch("/data/book.json")
+    .then((r) => r.json() as Promise<{ lines: [string, string, string][]; pos: Book["pos"] }>)
+    .then(({ lines, pos }) => ({ lines: lines.map(([eco, name, moves]) => ({ eco, name, moves: moves.split(" ") })), pos }))
+    .catch((e) => {
+      bookPromise = null; // Try again next time instead of remembering the failure.
+      throw e;
+    });
   return bookPromise;
 }
 
 /** The deepest named opening along a sequence of positions (FENs after each move, oldest first). */
 export function openingFor(book: Book, fens: string[]): { eco: string; name: string } | null {
   for (let i = fens.length - 1; i >= 0; i--) {
-    const hit = book.named.get(positionKey(fens[i]));
-    if (hit) return hit;
+    const line = book.lines[book.pos[positionKey(fens[i])]?.[0] ?? -1];
+    if (line) return { eco: line.eco, name: line.name };
   }
   return null;
 }
 
 export function continuations(book: Book, fen: string): Continuation[] {
-  const m = book.next.get(positionKey(fen));
-  if (!m) return [];
-  return [...m.entries()].map(([san, v]) => ({ san, ...v })).sort((a, b) => b.lines - a.lines);
+  const moves = book.pos[positionKey(fen)]?.[1];
+  if (!moves) return [];
+  const parts = moves.split(" ");
+  const out: Continuation[] = [];
+  for (let i = 0; i < parts.length; i += 3) out.push({ san: parts[i], lines: Number(parts[i + 1]), name: book.lines[Number(parts[i + 2])]?.name });
+  return out.sort((a, b) => b.lines - a.lines);
 }
 
 export function isBookPosition(book: Book, fen: string) {
-  const key = positionKey(fen);
-  return book.named.has(key) || book.next.has(key);
+  return positionKey(fen) in book.pos;
 }
 
 export function searchOpenings(book: Book, query: string, limit = 30): OpeningLine[] {

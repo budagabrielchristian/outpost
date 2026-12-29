@@ -50,7 +50,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const { data } = await supabase!.from("profiles").select("id, display_name, role, coach_id, rating, username, bio, avatar_url").eq("id", id).single();
       if (!cancelled) setProfile((data as SessionProfile) ?? null);
     }
-    supabase.auth.getUser().then(({ data }) => load(data.user?.id ?? null));
+    // Fires straight away with the saved session, then again on every sign-in and sign-out.
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       void load(session?.user.id ?? null);
     });

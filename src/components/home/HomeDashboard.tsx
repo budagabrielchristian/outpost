@@ -5,11 +5,14 @@ import { LESSONS_CHANGED } from "@/components/shell/LessonWatcher";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, BookOpen, Bot, Check, ClipboardList, GraduationCap, NotebookPen, Puzzle, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, Bot, Check, ClipboardList, GraduationCap, NotebookPen, Puzzle } from "lucide-react";
+import { dayKey, doneToday, streakNow } from "@/lib/daily";
 import { fmtLessonDate, type Lesson } from "@/lib/lessons";
 import { Card, IconTile } from "@/components/ui";
 import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { useSession } from "@/lib/data/session";
+import { useDaily } from "@/lib/data/useDaily";
+import { useStrengths } from "@/lib/data/useStrengths";
 import { useRatings, weeklyXpLocal } from "@/lib/data/progress";
 import { addLine, isDue, newId, useRepertoires, useSrs } from "@/lib/data/repertoire";
 
@@ -31,7 +34,7 @@ function subscribeXp(cb: () => void) {
 /** Progress strip and coach assignments for the signed-in student (or guest). */
 export function HomeDashboard() {
   const { supabase, userId } = useSession();
-  const [ratings, , loaded] = useRatings();
+  const [ratings, , , shown] = useRatings();
   const [reps, setReps] = useRepertoires();
   const [srs] = useSrs();
   const xp = useSyncExternalStore(
@@ -99,25 +102,43 @@ export function HomeDashboard() {
     }
   }
 
-  if (!loaded) return null;
+  if (!shown) return <div className="skeleton h-64" aria-busy />;
 
   return (
-    <div className="mt-4 space-y-4">
-      <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="space-y-6">
+      <div className="grid lg:grid-cols-[3fr_2fr]">
+        <Today />
+        <nav className="flex flex-col border border-line bg-surface" aria-label="Training">
+          {[
+            { href: "/play", label: "Play" },
+            { href: "/puzzles", label: "Puzzles" },
+            { href: "/openings", label: "Openings" },
+            { href: "/analysis", label: "Analysis" },
+          ].map((l) => (
+            <Link key={l.href} href={l.href} className="display flex flex-1 items-center justify-between border-line px-6 py-4 text-4xl not-first:border-t transition-colors hover:bg-surface-2 hover:text-accent">
+              <span className="stretch-hover">{l.label}</span> <ArrowRight size={20} />
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <TrainNext />
+
+      <div className="grid grid-cols-2 border-t border-l border-line md:grid-cols-4">
         <Stat href="/play" label="Bot rating" value={ratings.bots.r} provisional={ratings.bots.rd > 110} />
         <Stat href="/puzzles" label="Puzzle rating" value={ratings.puzzles.r} provisional={ratings.puzzles.rd > 110} />
-        <Stat href="/leagues" label="XP this week" value={xp} icon={<Trophy size={13} className="text-accent" />} />
-        <Stat href="/openings?tab=drill" label="Lines due" value={due} highlight={due > 0} />
+        <Stat href="/leagues" label="XP this week" value={xp} />
+        <Stat href="/openings?tab=drill" label="Opening lines due" value={due} />
       </div>
 
       {lesson && <LessonCard lesson={lesson} />}
 
       {assignments.length > 0 && (
-        <Card className="rise overflow-hidden">
+        <Card className="overflow-hidden">
           <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
             <ClipboardList size={17} className="text-accent" />
             <h2 className="font-semibold">From your coach</h2>
-            <span className="rounded-full bg-accent-soft px-2 py-px text-xs font-medium text-accent">{assignments.length}</span>
+            <span className="rounded-md bg-accent-soft px-2 py-px text-xs font-medium text-accent">{assignments.length}</span>
           </div>
           <div className="divide-y divide-line">
             {assignments.map((a, i) => {
@@ -130,7 +151,7 @@ export function HomeDashboard() {
                   transition={{ delay: i * 0.04 }}
                   className="flex items-center gap-3 px-5 py-3.5"
                 >
-                  <IconTile className="h-9 w-9 rounded-[10px]">
+                  <IconTile className="h-9 w-9 rounded-md">
                     <Icon size={16} />
                   </IconTile>
                   <span className="min-w-0 flex-1">
@@ -163,14 +184,13 @@ function LessonCard({ lesson }: { lesson: Pick<Lesson, "id" | "scheduled_at" | "
   const homework = lesson.homework ?? lesson.plan?.homework.map((h) => `• ${h}`).join("\n");
   return (
     <Link href={`/lessons/${lesson.id}`} className="block rounded-2xl">
-      <Card interactive className="rise relative overflow-hidden p-5">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-accent/15 blur-3xl" />
+      <Card interactive className="relative overflow-hidden p-5">
         <div className="relative flex items-start gap-4">
           <IconTile active className="h-11 w-11 shrink-0 rounded-xl">
             <GraduationCap size={19} />
           </IconTile>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium uppercase tracking-wider text-accent">
+            <p className="text-xs font-medium text-accent">
               {done ? "Last lesson" : lesson.status === "live" ? "Lesson in progress" : "Next lesson"}
             </p>
             <p className="mt-1 font-semibold">
@@ -191,37 +211,76 @@ function LessonCard({ lesson }: { lesson: Pick<Lesson, "id" | "scheduled_at" | "
   );
 }
 
-function Stat({
-  href,
-  label,
-  value,
-  icon,
-  highlight,
-  provisional,
-}: {
-  href: string;
-  label: string;
-  value: number;
-  icon?: React.ReactNode;
-  highlight?: boolean;
-  provisional?: boolean;
-}) {
+/** Today's five positions: the first thing to do here. */
+function Today() {
+  const [daily, , , shown] = useDaily();
+  const [today] = useState(() => dayKey());
+  if (!shown) return <div className="skeleton min-h-64" aria-busy />;
+  const done = doneToday(daily, today);
+  const started = daily.date === today && daily.results.length > 0;
+  const streak = streakNow(daily, today);
+  const left = daily.items.length - daily.results.length;
   return (
-    <Link href={href} className="group block rounded-2xl">
-      <Card interactive className="h-full px-5 py-4">
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          {icon}
-          {label}
-        </p>
-        <p className={`mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em] ${highlight ? "text-accent" : ""}`}>
-          <AnimatedNumber value={value} />
-          {provisional && (
-            <span className="ml-0.5 align-top text-sm font-medium text-faint" title="Provisional: play more to settle it">
-              ?
-            </span>
-          )}
-        </p>
-      </Card>
+    <section key={done ? "done" : "open"} className="slab on-amber flex min-h-64 flex-col items-start bg-accent p-6 text-accent-ink md:p-8">
+      <h2 className="display text-5xl md:text-7xl">{done ? "Done for today" : "Five minutes a day"}</h2>
+      <p className="mt-3 max-w-md font-medium">
+        {done
+          ? `${daily.results.filter(Boolean).length} of ${daily.items.length} on the first try. Five new positions tomorrow.`
+          : started
+            ? `${left} ${left === 1 ? "position" : "positions"} to go.`
+            : "Five positions from your homework, your own mistakes and what you find hardest."}
+      </p>
+      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6">
+        {done ? (
+          <Link href="/play" className="btn btn-ink inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold">
+            Play a bot <ArrowRight size={16} />
+          </Link>
+        ) : (
+          <Link href="/today" className="btn btn-ink inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold">
+            {started ? "Carry on" : "Start"} <ArrowRight size={16} />
+          </Link>
+        )}
+        {streak > 0 && <p className="text-sm font-semibold">{streak === 1 ? "1 day so far" : `${streak} days in a row`}</p>}
+      </div>
+    </section>
+  );
+}
+
+/** The biggest weakness right now, with one button to work on it. */
+function TrainNext() {
+  const { data, ready } = useStrengths();
+  const top = data.weaknesses[0];
+  if (!ready) return <div className="skeleton h-28" aria-busy />;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border border-line bg-surface px-5 py-5 md:px-6">
+      <div className="min-w-0">
+        <h2 className="text-xl font-bold">{top ? `Work on: ${top.title}` : data.games ? "No clear weakness yet" : "Find out what to work on"}</h2>
+        <p className="mt-1 max-w-xl text-sm text-muted">{top ? top.detail : "Play, review and solve puzzles, and this tells you what to train."}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link href={top?.href ?? "/play"} className="btn btn-secondary inline-flex h-10 items-center gap-2 px-4 text-sm font-semibold">
+          {top?.action ?? "Play a bot"} <ArrowRight size={16} />
+        </Link>
+        <Link href="/strengths" className="btn btn-ghost inline-flex h-10 items-center px-4 text-sm font-semibold">
+          All strengths
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function Stat({ href, label, value, provisional }: { href: string; label: string; value: number; provisional?: boolean }) {
+  return (
+    <Link href={href} className="border-r border-b border-line px-5 py-4 transition-colors hover:bg-surface">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="display mt-2 text-5xl tabular">
+        <AnimatedNumber value={value} />
+        {provisional && (
+          <span className="ml-0.5 align-top text-xl text-faint" title="Still settling: play more to fix it">
+            ?
+          </span>
+        )}
+      </p>
     </Link>
   );
 }

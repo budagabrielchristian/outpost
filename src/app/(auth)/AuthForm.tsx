@@ -5,8 +5,9 @@ import { useActionState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button, Input, Label } from "@/components/ui";
 import { signIn, signUp, type FormState } from "./actions";
+import { keepForm } from "@/lib/keep-form";
 
-export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: string }) {
+export function AuthForm({ mode, next, coach }: { mode: "login" | "signup"; next?: string; coach?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? signIn : signUp, undefined);
 
   if (state?.message) {
@@ -19,12 +20,13 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
   }
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepForm(action)} className="flex flex-col gap-4">
       {next && <input type="hidden" name="next" value={next} />}
+      {coach && <input type="hidden" name="as" value="coach" />}
       {mode === "signup" && (
         <div>
           <Label htmlFor="name">Name</Label>
-          <Input id="name" name="name" autoComplete="name" placeholder="How your coach will see you" required maxLength={40} />
+          <Input id="name" name="name" autoComplete="name" placeholder={coach ? "How your students will see you" : "How your coach will see you"} required maxLength={40} />
         </div>
       )}
       <div>

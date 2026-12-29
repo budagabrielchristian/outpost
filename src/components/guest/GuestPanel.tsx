@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CloudOff, Minus, Sparkles } from "lucide-react";
+import { Check, CloudOff, Minus } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui";
 import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { useIsGuest } from "@/lib/data/session";
@@ -16,7 +16,8 @@ const HIDE_KEY = "outpost.guestPanel.hiddenUntil";
 const ROWS: { label: string; guest: boolean | string }[] = [
   { label: "Play the bots, puzzles and openings", guest: true },
   { label: "Progress saved", guest: "This browser only" },
-  { label: "Game review with engine and AI coach", guest: false },
+  { label: "Game review", guest: "One game" },
+  { label: "Ask why about any move", guest: false },
   { label: "Rating placement", guest: false },
   { label: "Join a coach: lessons and homework", guest: false },
   { label: "Leagues and live games", guest: false },
@@ -52,10 +53,9 @@ export function GuestPanel() {
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="card relative mt-4 overflow-hidden rounded-2xl"
         >
-          <div className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,var(--accent-glow),transparent)] opacity-70" />
           <div className="relative grid gap-6 p-6 md:p-7 xl:grid-cols-[1fr_1.1fr]">
             <div className="flex flex-col">
-              <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted">
+              <p className="flex items-center gap-2 text-xs font-medium text-muted">
                 <CloudOff size={13} /> Playing as a guest
               </p>
               <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] text-balance">
@@ -71,12 +71,12 @@ export function GuestPanel() {
                 </div>
               ) : null}
               <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-                Clear your browser data or switch devices and it&apos;s gone. A free account saves it, and unlocks game review. Everything you&apos;ve
+                Clear your browser data or switch devices and it&apos;s gone. A free account saves it, and unlocks every game review. Everything you&apos;ve
                 done so far comes with you.
               </p>
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
                 <Link href="/signup" className={buttonClass("primary")}>
-                  <Sparkles size={15} /> Create a free account
+                  Create a free account
                 </Link>
                 <Button
                   variant="ghost"
@@ -91,7 +91,7 @@ export function GuestPanel() {
             </div>
 
             <div className="rounded-2xl border border-line bg-surface/60">
-              <div className="grid grid-cols-[1fr_5rem_5rem] border-b border-line px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted">
+              <div className="grid grid-cols-[1fr_5rem_5rem] border-b border-line px-4 py-2.5 text-xs font-medium text-muted">
                 <span />
                 <span className="text-center">Guest</span>
                 <span className="text-center text-accent">Account</span>

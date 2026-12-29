@@ -19,8 +19,7 @@ export function BotAvatar({ bot, size = 44 }: { bot: Bot; size?: number }) {
       style={{
         width: size,
         height: size,
-        background: `linear-gradient(145deg, hsl(${bot.hue} 62% 58%), hsl(${bot.hue + 25} 55% 38%))`,
-        boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.25)",
+        background: `hsl(${bot.hue} 28% 42%)`,
       }}
     >
       <span className="block" style={{ width: size * 0.78, height: size * 0.78 }}>
@@ -94,11 +93,11 @@ export function Clock({ ms, active, low }: { ms: number; active: boolean; low: b
   return (
     <motion.span
       animate={{ scale: active ? 1 : 0.98 }}
-      className={`min-w-[92px] rounded-[10px] border px-3 py-1.5 text-right font-mono text-lg font-semibold tabular transition-[background-color,color,border-color,box-shadow] duration-300 ${
+      className={`min-w-[92px] rounded-md border px-3 py-1.5 text-right font-mono text-lg font-semibold tabular transition-[background-color,color,border-color] duration-300 ${
         active
           ? low
-            ? "border-danger bg-danger text-white shadow-[0_0_24px_-4px_var(--danger)]"
-            : "border-transparent bg-text text-bg shadow-[0_8px_24px_-10px_rgb(0_0_0/0.6)]"
+          ? "border-danger bg-danger text-white"
+          : "border-transparent bg-text text-bg"
           : "border-line bg-surface-2/70 text-muted"
       }`}
     >

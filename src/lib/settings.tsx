@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "dark" | "light";
 export type AnimationSpeed = "off" | "fast" | "normal" | "slow";
@@ -67,15 +68,28 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [settings.theme]);
 
   const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* storage full or disabled */
-      }
-      return next;
-    });
+    const root = document.documentElement;
+    // A new theme wipes down over the old one, where the browser can do it.
+    if (patch.theme && patch.theme !== root.dataset.theme && "startViewTransition" in document) {
+      root.classList.add("theme-wipe");
+      const wipe = document.startViewTransition(() => {
+        root.dataset.theme = patch.theme;
+        flushSync(() => apply(patch));
+      });
+      void wipe.finished.finally(() => root.classList.remove("theme-wipe"));
+    } else apply(patch);
+
+    function apply(change: Partial<Settings>) {
+      setSettings((prev) => {
+        const next = { ...prev, ...change };
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          /* storage full or disabled */
+        }
+        return next;
+      });
+    }
   }, []);
 
   return <SettingsContext.Provider value={{ settings, update }}>{children}</SettingsContext.Provider>;

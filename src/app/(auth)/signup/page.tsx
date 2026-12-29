@@ -7,18 +7,27 @@ import { AuthForm } from "../AuthForm";
 
 export const metadata: Metadata = { title: "Create account" };
 
-async function RedirectIfSignedIn() {
+async function Signup({ searchParams }: PageProps<"/signup">) {
   if (await getViewer()) redirect("/");
-  return null;
+  return <SignupView coach={(await searchParams).as === "coach"} />;
 }
 
-export default function SignupPage() {
-  return (
-    <AuthShell title="Create your account" subtitle="Then join your coach with their invite code.">
-      <Suspense fallback={null}>
-        <RedirectIfSignedIn />
-      </Suspense>
+function SignupView({ coach }: { coach: boolean }) {
+  return coach ? (
+    <AuthShell title="Sign up as a coach" subtitle="You start with a normal account. We switch on the coach tools by hand, and until then you can use everything a student can.">
+      <AuthForm mode="signup" coach />
+    </AuthShell>
+  ) : (
+    <AuthShell title="Create your account" subtitle="Then join your coach with their invite code, or train on your own.">
       <AuthForm mode="signup" />
     </AuthShell>
+  );
+}
+
+export default function SignupPage(props: PageProps<"/signup">) {
+  return (
+    <Suspense fallback={null}>
+      <Signup {...props} />
+    </Suspense>
   );
 }

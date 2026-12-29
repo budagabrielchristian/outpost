@@ -1,17 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Globe, Loader2 } from "lucide-react";
-import { Card, buttonClass } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { useLinkedAccounts } from "./LinkedAccounts";
-import { fetchOnline, SITE_LABEL, type OnlineGame, type OnlineSite } from "@/lib/online";
+import { fetchOnline, SITE_LABEL, USERNAME_RE, type OnlineGame, type OnlineSite } from "@/lib/online";
 
 type Row = OnlineGame & { site: OnlineSite };
 
 /** Recent games from the linked Chess.com / Lichess accounts. */
 export function OnlineGames({ onPick, className = "" }: { onPick: (g: OnlineGame) => void; className?: string }) {
-  const [linked, , loaded] = useLinkedAccounts();
+  const [linked, setLinked, loaded] = useLinkedAccounts();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sites = (Object.keys(linked) as OnlineSite[]).filter((s) => linked[s]);
@@ -44,12 +43,7 @@ export function OnlineGames({ onPick, className = "" }: { onPick: (g: OnlineGame
         {sites.length > 0 && <span className="text-xs text-muted">{sites.map((s) => SITE_LABEL[s]).join(" · ")}</span>}
       </div>
       {sites.length === 0 ? (
-        <div className="flex flex-1 flex-wrap items-center justify-between gap-3 pt-3">
-          <p className="text-sm text-muted">Link your Chess.com or Lichess account to review your online games here.</p>
-          <Link href="/account" className={buttonClass("secondary", "sm")}>
-            Link an account
-          </Link>
-        </div>
+        <FindGames onFound={(site, user) => setLinked((l) => ({ ...l, [site]: user }))} />
       ) : rows === null ? (
         <div className="space-y-2 pt-4">
           {[0, 1, 2].map((i) => (
@@ -88,5 +82,58 @@ export function OnlineGames({ onPick, className = "" }: { onPick: (g: OnlineGame
         </>
       )}
     </Card>
+  );
+}
+
+/** Asks for a username and fetches that player's public games. */
+function FindGames({ onFound }: { onFound: (site: OnlineSite, user: string) => void }) {
+  const [site, setSite] = useState<OnlineSite>("chesscom");
+  const [user, setUser] = useState("");
+  const [state, setState] = useState<{ loading?: boolean; error?: string }>({});
+  return (
+    <form
+      className="pt-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const u = user.trim();
+        if (!USERNAME_RE.test(u)) return setState({ error: "Usernames use letters, numbers, - and _." });
+        setState({ loading: true });
+        try {
+          onFound(site, (await fetchOnline(site, u)).username);
+        } catch (err) {
+          setState({ error: (err as Error).message });
+        }
+      }}
+    >
+      <label htmlFor="online-user" className="text-sm text-muted">
+        Enter your username and pick one of your recent games.
+      </label>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <select
+          value={site}
+          onChange={(e) => setSite(e.target.value as OnlineSite)}
+          aria-label="Site"
+          className="h-10 border border-line-strong bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+        >
+          {(Object.keys(SITE_LABEL) as OnlineSite[]).map((s) => (
+            <option key={s} value={s}>
+              {SITE_LABEL[s]}
+            </option>
+          ))}
+        </select>
+        <input
+          id="online-user"
+          value={user}
+          onChange={(e) => setUser(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          className="h-10 min-w-40 flex-1 border border-line-strong bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+        />
+        <Button type="submit" disabled={!user.trim() || state.loading}>
+          {state.loading ? "Looking…" : "Find my games"}
+        </Button>
+      </div>
+      {state.error && <p className="mt-2 text-sm text-danger">{state.error}</p>}
+    </form>
   );
 }

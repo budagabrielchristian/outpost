@@ -13,7 +13,7 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2.5 text-text">
       <LogoMark />
-      <span className="text-[15px] font-semibold tracking-tight">Outpost</span>
+      <span className="text-[15px] font-semibold tracking-tight">Boardside</span>
     </span>
   );
 }

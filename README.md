@@ -1,4 +1,4 @@
-# Outpost
+# Boardside
 
 A chess training platform for a coach and their students: play bots, learn openings, solve puzzles, and review games.
 

@@ -2,7 +2,7 @@
 
 import { Chess, type Move, type Square } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { defaultPieces } from "react-chessboard";
 import { ANIMATION_MS, useSettings } from "@/lib/settings";
@@ -177,6 +177,39 @@ type Props = {
   /** Circles drawn by the app (e.g. puzzle hints). */
   marks?: Mark[];
 };
+
+/** The pieces, redrawn only when one of them changes (not on every clock tick). Remounted on flip so they don't slide across the board. */
+const Pieces = memo(function Pieces({ pieces, orientation, dragFrom, duration }: { pieces: Placed[]; orientation: Orientation; dragFrom: Square | null; duration: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <AnimatePresence initial={false}>
+        {pieces.map((p) => {
+          const { col, row } = toGrid(p.square, orientation);
+          const dragging = dragFrom === p.square;
+          const moveDur = p.instant ? 0 : duration;
+          return (
+            <motion.div
+              key={p.id}
+              className="absolute left-0 top-0 h-[12.5%] w-[12.5%]"
+              style={{ zIndex: p.moved ? 3 : 2 }}
+              initial={{ x: `${col * 100}%`, y: `${row * 100}%`, opacity: 0, scale: 0.85 }}
+              animate={{ x: `${col * 100}%`, y: `${row * 100}%`, opacity: dragging ? 0.3 : 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9, zIndex: 1, transition: { duration: 0.1, delay: duration * 0.55 } }}
+              transition={{
+                x: { duration: moveDur, ease: EASE },
+                y: { duration: moveDur, ease: EASE },
+                opacity: { duration: dragging ? 0 : 0.15 },
+                scale: { duration: 0.15 },
+              }}
+            >
+              <PieceSvg code={p.code} />
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </div>
+  );
+});
 
 type DragState = { from: Square; code: PieceCode; wasSelected: boolean; size: number; x: number; y: number };
 
@@ -453,34 +486,7 @@ export function Board({
         })}
       </svg>
 
-      {/* Pieces — remounted on flip so they don't slide across the board */}
-      <div key={orientation} className="pointer-events-none absolute inset-0">
-        <AnimatePresence initial={false}>
-          {placed.pieces.map((p) => {
-            const { col, row } = toGrid(p.square, orientation);
-            const dragging = drag?.from === p.square;
-            const moveDur = p.instant ? 0 : duration;
-            return (
-              <motion.div
-                key={p.id}
-                className="absolute left-0 top-0 h-[12.5%] w-[12.5%]"
-                style={{ zIndex: p.moved ? 3 : 2 }}
-                initial={{ x: `${col * 100}%`, y: `${row * 100}%`, opacity: 0, scale: 0.85 }}
-                animate={{ x: `${col * 100}%`, y: `${row * 100}%`, opacity: dragging ? 0.3 : 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9, zIndex: 1, transition: { duration: 0.1, delay: duration * 0.55 } }}
-                transition={{
-                  x: { duration: moveDur, ease: EASE },
-                  y: { duration: moveDur, ease: EASE },
-                  opacity: { duration: dragging ? 0 : 0.15 },
-                  scale: { duration: 0.15 },
-                }}
-              >
-                <PieceSvg code={p.code} />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </div>
+      <Pieces key={orientation} pieces={placed.pieces} orientation={orientation} dragFrom={drag?.from ?? null} duration={duration} />
 
       {/* Legal move hints */}
       {settings.showLegalMoves && (
@@ -661,7 +667,7 @@ function PromotionPicker({
       }}
     >
       <motion.div
-        className="absolute flex w-[12.5%] flex-col overflow-hidden rounded-md bg-surface shadow-2xl ring-1 ring-line"
+        className="absolute flex w-[12.5%] flex-col overflow-hidden rounded-[6px] bg-surface shadow-2xl ring-1 ring-line"
         style={{
           left: `${col * 12.5}%`,
           top: fromTop ? 0 : undefined,

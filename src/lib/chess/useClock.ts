@@ -25,6 +25,7 @@ export function useClock(onFlag: (side: Side) => void) {
     const side = runningRef.current;
     if (!side) return;
     const now = performance.now();
+    const before = timesRef.current[side];
     timesRef.current[side] -= now - lastRef.current;
     lastRef.current = now;
     if (timesRef.current[side] <= 0) {
@@ -35,7 +36,9 @@ export function useClock(onFlag: (side: Side) => void) {
       flagRef.current(side);
       return;
     }
-    sync();
+    // Redraw only when the clock shows something new: whole seconds, then tenths under 20 seconds.
+    const left = timesRef.current[side];
+    if (left < 20000 || Math.floor(left / 1000) !== Math.floor(before / 1000)) sync();
   }, []);
 
   useEffect(() => {

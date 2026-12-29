@@ -87,6 +87,7 @@ export async function exportReviewDocx(input: ExportInput) {
   const { review, moves } = input;
   const children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[] = [];
   const accent = "E8900C";
+  const pct = (v: number | null) => (v === null ? "too few moves" : `${v}%`);
 
   children.push(
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `${input.white} vs ${input.black}` })] }),
@@ -100,7 +101,7 @@ export async function exportReviewDocx(input: ExportInput) {
     new Paragraph({
       spacing: { after: 240 },
       children: [
-        new TextRun({ text: `Accuracy: White ${review.accuracy.w}%  ·  Black ${review.accuracy.b}%`, color: accent, bold: true }),
+        new TextRun({ text: `Accuracy: White ${pct(review.accuracy.w)}  ·  Black ${pct(review.accuracy.b)}`, color: accent, bold: true }),
       ],
     }),
   );
@@ -204,7 +205,7 @@ export async function exportReviewDocx(input: ExportInput) {
   children.push(new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } }));
 
   const doc = new Document({
-    creator: "Outpost",
+    creator: "Boardside",
     title: `${input.white} vs ${input.black}`,
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
     sections: [{ children }],

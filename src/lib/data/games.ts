@@ -34,6 +34,7 @@ export function listLocalGames(userId: string | null | undefined): SavedGame[] {
 export function useGames() {
   const { supabase, userId } = useSession();
   const [games, setGames] = useState<SavedGame[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (userId === undefined) return;
@@ -48,6 +49,7 @@ export function useGames() {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read from storage once the session is known
     setGames(listLocalGames(userId));
+    setLoaded(true);
   }, [userId, supabase]);
 
   const save = useCallback(
@@ -62,7 +64,7 @@ export function useGames() {
 
   const get = useCallback((id: string) => listLocalGames(userId).find((g) => g.id === id) ?? null, [userId]);
 
-  return { games, save, get };
+  return { games, loaded, save, get };
 }
 
 function toRow(game: SavedGame, userId: string) {

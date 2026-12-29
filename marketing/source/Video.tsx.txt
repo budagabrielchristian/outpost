@@ -1,0 +1,240 @@
+"use client";
+
+/* The Outpost promo, built from the app's own components. A renderer sets the time frame by frame. */
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { CheckCircle2, Circle, Puzzle, Swords, BookOpen, Timer, GraduationCap } from "lucide-react";
+import { Board, type Arrow } from "@/components/board/Board";
+import { ClassIcon, EvalGraph } from "@/components/review/EvalViz";
+import { PhaseFigures, ThemeChart } from "@/components/strengths/charts";
+import { Logo } from "@/components/shell/Logo";
+import { Card } from "@/components/ui";
+import { CLASS_META, type MoveClass } from "@/lib/engine/review";
+import type { BoardState } from "@/lib/lesson-board";
+import { SharedBoard } from "@/app/(app)/lessons/[id]/SharedBoard";
+import { EXAMPLE_PHASES, EXAMPLE_THEMES, EXAMPLE_USUAL } from "../landing/example";
+
+// Black holds this endgame with Rg6. Ra8 loses the rook to Rh8+ (checked with Stockfish).
+const P0 = "4k3/7R/r7/3KP3/8/8/8/8 b - - 0 1";
+const P1 = "r3k3/7R/8/3KP3/8/8/8/8 w - - 1 2";
+const P2 = "r3k2R/8/8/3KP3/8/8/8/8 b - - 2 2";
+const P3 = "r6R/5k2/8/3KP3/8/8/8/8 w - - 3 3";
+const P4 = "R7/5k2/8/3KP3/8/8/8/8 b - - 0 3";
+const G1 = "4k3/7R/6r1/3KP3/8/8/8/8 w - - 1 2";
+const G2 = "4k3/R7/6r1/3KP3/8/8/8/8 b - - 2 2";
+type Sq = "a1";
+const sq = (a: string, b: string) => [a, b] as unknown as [Sq, Sq];
+
+const clamp = (x: number) => Math.min(1, Math.max(0, x));
+const ease = (x: number) => 1 - Math.pow(1 - clamp(x), 4);
+const prog = (t: number, a: number, d: number) => ease((t - a) / d);
+
+const EVALS = [20, 35, 25, 40, 30, 15, 30, 10, -15, 5, -20, -35, -10, 20, 45, 30, 60, 85, 70, 55, 80, 60, 35, 50, 30, 15, 0, 20, 10, 0, 0, 0, 1298, 1300, 1310];
+const CLASSES = EVALS.slice(1).map((e) => (e === 1298 ? "blunder" : "good")) as MoveClass[];
+const BAD = EVALS.indexOf(1298);
+
+const PLAN = [
+  { icon: <Puzzle size={14} />, title: "Warm-up puzzles", min: 10, note: "Pins and deflections" },
+  { icon: <GraduationCap size={14} />, title: "Rook endgame from your last game", min: 25, note: "Keep the rook on the sixth rank" },
+  { icon: <Swords size={14} />, title: "Play it out", min: 20, note: "Same position, both sides" },
+  { icon: <BookOpen size={14} />, title: "Homework", min: 5, note: "Set the puzzles together" },
+];
+const TASKS = [
+  { icon: <Puzzle size={15} />, title: "10 rook endgame puzzles", at: 23.5, done: "Done, 8/10 solved" },
+  { icon: <Swords size={15} />, title: "Beat Marco (1000)", at: 24, done: "Done" },
+  { icon: <BookOpen size={15} />, title: "Learn the Caro-Kann main line", at: 24.5, done: "Done" },
+];
+
+function Headline({ t, at, children }: { t: number; at: number; children: string }) {
+  const p = prog(t, at - 0.08, 0.45);
+  return (
+    <h1 className="overflow-hidden text-[62px] leading-[0.92] landscape:text-[68px]" style={{ clipPath: `inset(0 0 ${(1 - p) * 100}% 0)` }}>
+      <span className="block" style={{ transform: `translateY(${(1 - p) * 40}%)` }}>
+        {children}
+      </span>
+    </h1>
+  );
+}
+
+function Scene({ t, at, title, children }: { t: number; at: number; title: string; children: React.ReactNode }) {
+  const p = prog(t, at - 0.02, 0.5);
+  return (
+    <div className="absolute inset-0 flex flex-col gap-6 px-7 pt-[84px] landscape:grid landscape:grid-cols-[340px_1fr] landscape:items-center landscape:gap-10 landscape:px-12 landscape:pt-0">
+      <Headline key={title} t={t} at={at}>
+        {title}
+      </Headline>
+      <div className="min-w-0" style={{ transform: `translateY(${(1 - p) * 28}px)`, opacity: clamp(p * 1.5) }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const boardBox = "mx-auto w-full landscape:w-[430px]";
+
+export function Video() {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    (window as unknown as { __setT: (x: number) => void }).__setT = (x) => flushSync(() => setT(x));
+  }, []);
+
+  let scene: React.ReactNode;
+  if (t < 4) {
+    const [fen, last] = t < 1 ? [P0, null] : t < 2 ? [P1, sq("a6", "a8")] : t < 2.5 ? [P2, sq("h7", "h8")] : t < 3 ? [P3, sq("e8", "f7")] : [P4, sq("h8", "a8")];
+    scene = (
+      <Scene key="hook" t={t < 2 ? t + 1 : t} at={0} title={t < 2 ? "Your student lost again" : "What do you teach next?"}>
+        <div className={boardBox}>
+          <Board fen={fen as string} orientation="black" movable="none" lastMove={last as never} />
+        </div>
+      </Scene>
+    );
+  } else if (t < 9) {
+    const ply = Math.round(clamp((t - 4.6) / 1.9) * BAD);
+    const found = t >= 6.5;
+    const shapes: Arrow[] = t >= 7.25 ? [{ from: "a6", to: "g6", color: "green" }] : [];
+    scene = (
+      <Scene key="review" t={t} at={4} title="Outpost reviews it">
+        <div className={"mx-auto w-[340px] landscape:w-[360px]"}>
+          <Board
+            fen={found && t < 7.25 ? P1 : P0}
+            orientation="black"
+            movable="none"
+            lastMove={found && t < 7.25 ? (sq("a6", "a8") as never) : null}
+            shapes={shapes}
+            badges={found && t < 7.25 ? [{ square: "a8", color: CLASS_META.blunder.color, label: CLASS_META.blunder.symbol }] : []}
+          />
+          <div className="mt-3 [&_svg]:h-[56px]">
+            <EvalGraph evals={EVALS} classes={found ? CLASSES : undefined} ply={ply} onSelect={() => {}} />
+          </div>
+          <p className="mt-3 flex h-6 items-center gap-2 text-[17px] font-semibold">
+            {found && (
+              <>
+                <ClassIcon cls="blunder" size={20} /> Ra8 is a blunder. {t >= 7.25 && <span>Rg6 holds the draw.</span>}
+              </>
+            )}
+          </p>
+        </div>
+      </Scene>
+    );
+  } else if (t < 11.5) {
+    const k = prog(t, 9.15, 0.9);
+    scene = (
+      <Scene key="weak" t={t} at={9} title="Finds the weak spot">
+        <PhaseFigures rows={EXAMPLE_PHASES.map((r) => ({ ...r, accuracy: r.accuracy * k, errors: Math.round(r.errors * k), moves: Math.round(r.moves * k) }))} />
+      </Scene>
+    );
+  } else if (t < 15) {
+    const k = prog(t, 11.6, 1.1);
+    scene = (
+      <Scene key="weak2" t={t + 3} at={11.5} title="Finds the weak spot">
+        <h2 className="mb-2 text-[19px] font-bold">Puzzles solved, by theme</h2>
+        <div className="[&_li]:py-[9px] [&_li]:text-[15px]">
+          <ThemeChart rows={EXAMPLE_THEMES.map((r) => ({ ...r, rate: r.rate * k }))} usual={EXAMPLE_USUAL * k} />
+        </div>
+      </Scene>
+    );
+  } else if (t < 18.5) {
+    scene = (
+      <Scene key="plan" t={t} at={15} title="Plans the lesson">
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="font-semibold">Plan</h2>
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              <Timer size={13} /> 60 min
+            </span>
+          </div>
+          <ol className="divide-y divide-line">
+            {PLAN.map((b, i) => {
+              const p = prog(t, 15.5 + i * 0.5, 0.4);
+              return (
+                <li key={b.title} className="flex items-start gap-3 px-5 py-[18px]" style={{ opacity: p, transform: `translateX(${(1 - p) * 24}px)` }}>
+                  <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center border ${i === 1 ? "border-accent/50 bg-accent/15 text-accent" : "border-line bg-surface-2 text-muted"}`}>{b.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="font-medium">{b.title}</p>
+                      <span className="shrink-0 text-xs text-muted tabular">{b.min} min</span>
+                    </div>
+                    <p className="mt-0.5 text-[13px] text-muted">{b.note}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      </Scene>
+    );
+  } else if (t < 22) {
+    const handed = t >= 19.5;
+    const [fen, last] = t < 20.5 ? [P0, null] : t < 21.25 ? [G1, ["a6", "g6"]] : [G2, ["h7", "a7"]];
+    const board: BoardState = {
+      fen: fen as string, last: last as [string, string] | null, orientation: "black", control: handed ? "student" : "coach",
+      positionId: null, reveal: false, trail: [], game: null, botGame: null,
+    };
+    scene = (
+      <Scene key="lesson" t={t} at={18.5} title="Puts you on one board">
+        <div className={"mx-auto w-[320px] landscape:w-[345px]"}>
+          <SharedBoard lessonId="example" isCoach otherName="Alex" board={board} ready error={null} update={() => {}} position={null} hasPositions />
+        </div>
+      </Scene>
+    );
+  } else if (t < 25.5) {
+    scene = (
+      <Scene key="home" t={t} at={22} title="Tracks the homework">
+        <Card>
+          <h2 className="border-b border-line px-5 py-4 font-semibold">Assignments</h2>
+          <div className="divide-y divide-line">
+            {TASKS.map((a, i) => {
+              const p = prog(t, 22.4 + i * 0.25, 0.4);
+              const done = t >= a.at;
+              return (
+                <div key={a.title} className="flex items-center gap-3 px-5 py-5" style={{ opacity: p, transform: `translateX(${(1 - p) * 24}px)` }}>
+                  {done ? <CheckCircle2 size={22} className="shrink-0 text-success" /> : <Circle size={22} className="shrink-0 text-faint" />}
+                  <span className="grid h-8 w-8 shrink-0 place-items-center bg-surface-2 text-muted">{a.icon}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[15px] leading-snug ${done ? "text-muted line-through" : "font-medium"}`}>{a.title}</span>
+                    <span className="text-[13px] text-muted">{done ? a.done : "Due Friday"}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </Scene>
+    );
+  } else {
+    const b = prog(t, 26.6, 0.4);
+    scene = (
+      <div className="on-amber absolute inset-0 flex flex-col justify-center bg-accent px-7 text-accent-ink landscape:px-16">
+        <h1 className="text-[92px] leading-[0.88] landscape:text-[128px]" style={{ clipPath: `inset(0 0 ${(1 - prog(t, 25.7, 0.6)) * 100}% 0)` }}>
+          Know what to teach next
+        </h1>
+        <div style={{ opacity: b, transform: `translateY(${(1 - b) * 16}px)` }}>
+          <p className="mt-7 text-[21px] font-medium">Outpost: chess training for coaches and their students.</p>
+          <p className="btn btn-ink mt-7 inline-flex h-14 items-center px-6 text-[18px] font-semibold">Get a coach account</p>
+          <p className="mt-5 text-[19px] font-semibold">outpost.kirawood100.workers.dev</p>
+        </div>
+      </div>
+    );
+  }
+
+  // One amber slab crosses the screen when the answer starts, and again into the end card.
+  const slab = (at: number) => {
+    const x = (t - at) / 0.28;
+    return Math.abs(x) < 1 ? <div key={at} className="absolute inset-0 bg-accent" style={{ transform: `translateX(${(x < 0 ? -(x * x) : at > 20 ? 0 : x * x) * 100}%)` }} /> : null;
+  };
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-bg">
+      <style>{`nextjs-portal{display:none}`}</style>
+      {scene}
+      {t < 25.5 && (
+        <div className="absolute top-8 right-7 left-7 flex items-center justify-between landscape:right-12 landscape:left-12">
+          <Logo />
+          {t >= 4 && <span className="text-[13px] text-muted landscape:fixed landscape:bottom-8 landscape:left-12">Example student</span>}
+        </div>
+      )}
+      {slab(4)}
+      {slab(25.5)}
+    </div>
+  );
+}

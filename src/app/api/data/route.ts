@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     verdict = checkLeague(user.id, (current?.value as LeagueState | undefined) ?? null, body.value, ratings?.bots?.r ?? null);
   }
   if (!verdict.ok) {
-    console.warn(`Outpost data check refused ${key} for ${user.id}: ${verdict.why}`);
+    console.warn(`Boardside data check refused ${key} for ${user.id}: ${verdict.why}`);
     return NextResponse.json(
       { error: "That change wasn't accepted.", current: current?.value ?? null, t: current ? new Date(current.updated_at as string).getTime() : 0 },
       { status: 422 },

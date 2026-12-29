@@ -1,1 +1,1 @@
-Outpost: train chess with your coach. Bots, openings, puzzles and live lessons.
+Boardside: your chess coach, between lessons.

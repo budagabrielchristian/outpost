@@ -35,12 +35,15 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   if (!email) return { error: "Enter your email." };
   if (password.length < 8) return { error: "Use at least 8 characters for your password." };
 
+  // Only a request: the role itself is granted by an admin (0012_coach_requests.sql).
+  const coach = formData.get("as") === "coach";
+
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { display_name: name }, emailRedirectTo: `${origin}/auth/callback` },
+    options: { data: { display_name: name, ...(coach ? { wants_coach: true } : {}) }, emailRedirectTo: `${origin}/auth/callback` },
   });
   if (error) return { error: error.message };
 

@@ -19,6 +19,9 @@ import {
   Microscope,
   Puzzle,
   Settings,
+  Target,
+  Timer,
+  UserSearch,
   Swords,
   Users,
   type LucideIcon,
@@ -36,9 +39,12 @@ const MAIN: NavItem[] = [
 ];
 
 const MORE: NavItem[] = [
+  { href: "/today", label: "Five minutes", icon: Timer },
+  { href: "/strengths", label: "Strengths", icon: Target },
   { href: "/review", label: "Game review", icon: FileSearch },
   { href: "/live", label: "Live", icon: Radio },
   { href: "/leagues", label: "League", icon: Trophy },
+  { href: "/coaches", label: "Find a coach", icon: UserSearch },
 ];
 
 type Props = {
@@ -64,7 +70,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="glass sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 md:flex">
+      <aside className="bg-bg sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 md:flex">
         <Link href="/" className="mb-8 px-3 transition-opacity hover:opacity-80">
           <Logo />
         </Link>
@@ -73,7 +79,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
           {items.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
-          <p className="mb-1.5 mt-6 px-3 text-[10.5px] font-medium uppercase tracking-[0.14em] text-faint">Compete & improve</p>
+          <span className="my-3 border-t border-line" />
           {MORE.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
@@ -99,7 +105,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
             authEnabled && (
               <div className="card mt-2 rounded-xl p-3">
                 <p className="flex items-center gap-1.5 text-xs font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent-glow)]" /> Playing as a guest
+                  Playing as a guest
                 </p>
                 <p className="mt-1 text-[11px] leading-snug text-muted">Progress stays in this browser only.</p>
                 <div className="mt-2.5 grid grid-cols-2 gap-1.5">
@@ -129,7 +135,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
       </aside>
 
       {/* Mobile top bar + bottom tabs */}
-      <div className="glass fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line px-4 md:hidden">
+      <div className="bar-top bg-bg fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line px-4 md:hidden">
         <Link href="/">
           <Logo />
         </Link>
@@ -173,7 +179,7 @@ function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]
   const marker = (
     <motion.span
       layoutId="tab-active"
-      className="absolute top-0 h-[2px] w-8 rounded-full bg-accent shadow-[0_0_12px_var(--accent-glow)]"
+      className="absolute top-0 h-[2px] w-8 rounded-md bg-accent"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     />
   );
@@ -185,7 +191,7 @@ function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]
           <>
             <motion.div
               key="shade"
-              className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] md:hidden"
+              className="fixed inset-0 z-30 bg-black/50 md:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -255,7 +261,7 @@ function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]
         )}
       </AnimatePresence>
 
-      <nav className="glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="bar-bottom bg-bg fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
         {tabs.map((item) => {
           const active = !open && isActive(pathname, item.href);
           const Icon = item.icon;
@@ -279,35 +285,40 @@ function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
+  // The whole page is only fetched once the pointer heads for it, so links never compete with the page being opened.
+  const [near, setNear] = useState(false);
   return (
     <Link
       href={item.href}
-      className={`group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-colors duration-200 ${
+      prefetch={near || undefined}
+      onPointerEnter={() => setNear(true)}
+      onFocus={() => setNear(true)}
+      className={`group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-200 ${
         active ? "font-medium text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
       }`}
     >
       {active && (
         <motion.span
           layoutId="nav-active"
-          className="absolute inset-0 rounded-[10px] border border-line bg-surface-2 shadow-[inset_0_1px_0_rgb(255_246_232/0.05)]"
+          className="absolute inset-0 rounded-md border border-line bg-surface-2"
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
       )}
       {active && (
         <motion.span
           layoutId="nav-accent"
-          className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-accent shadow-[0_0_12px_var(--accent-glow)]"
+          className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
       )}
       <Icon
         size={17}
         strokeWidth={active ? 2.2 : 1.8}
-        className={`relative transition-transform duration-300 ease-out-expo ${active ? "text-accent" : "group-hover:translate-x-0.5"}`}
+        className={`relative ${active ? "text-accent" : ""}`}
       />
       <span className="relative">{item.label}</span>
       {item.soon && (
-        <span className="relative ml-auto rounded-full border border-line px-1.5 py-px text-[10px] uppercase tracking-wide text-faint">
+        <span className="relative ml-auto rounded-md border border-line px-1.5 py-px text-xs text-faint">
           Soon
         </span>
       )}
@@ -324,7 +335,7 @@ export function Avatar({ name, size = 30, src }: { name: string; size?: number; 
         alt={name}
         width={size}
         height={size}
-        className="shrink-0 rounded-[30%] border border-line object-cover"
+        className="shrink-0 rounded-md border border-line object-cover"
         style={{ width: size, height: size }}
       />
     );
@@ -336,7 +347,7 @@ export function Avatar({ name, size = 30, src }: { name: string; size?: number; 
     .toUpperCase();
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-[30%] border border-accent/25 bg-accent-soft font-semibold text-accent"
+      className="grid shrink-0 place-items-center rounded-md border border-accent/25 bg-accent-soft font-semibold text-accent"
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {initials || <LogoMark size={size * 0.5} />}
