@@ -120,8 +120,8 @@ export function LessonWatcher() {
           transition={{ type: "spring", stiffness: 340, damping: 28 }}
           className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-sm md:inset-x-auto md:bottom-6 md:right-6"
         >
-          <div className="card relative overflow-hidden rounded-2xl p-4 shadow-2xl ring-1 ring-accent/30">
-            <span className="absolute inset-x-0 top-0 h-[2px] bg-accent" aria-hidden />
+          <div className="relative overflow-hidden border border-line-strong bg-surface p-5">
+            <span className="absolute inset-x-0 top-0 h-1 bg-accent" aria-hidden />
             <div className="flex items-start gap-3">
               <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
                 <GraduationCap size={19} />

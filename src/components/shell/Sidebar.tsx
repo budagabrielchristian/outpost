@@ -3,286 +3,189 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import {
-  BarChart3,
-  ChevronRight,
-  Menu,
-  X,
-  BookOpen,
-  FileSearch,
-  GraduationCap,
-  Home,
-  Radio,
-  Route,
-  Trophy,
-  LogIn,
-  Microscope,
-  Puzzle,
-  Settings,
-  Target,
-  Timer,
-  UserSearch,
-  Swords,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { BookOpen, ChevronRight, GraduationCap, Home, Menu, Puzzle, Route, Swords, Users, X, type LucideIcon } from "lucide-react";
 import { parsePreset } from "@/lib/preset-avatar";
 import { Logo, LogoMark } from "./Logo";
+import { MorePanel } from "./MorePanel";
+import { isActive, mainItems, moreGroups, type NavItem, type Viewer } from "./nav";
 
 // The piece drawings come with the board code, so they only load for people who picked one.
 const PieceAvatar = dynamic(() => import("@/components/profile/PieceAvatar"));
 
-type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean };
-
-const MAIN: NavItem[] = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/play", label: "Play", icon: Swords },
-  { href: "/puzzles", label: "Puzzles", icon: Puzzle },
-  { href: "/openings", label: "Openings", icon: BookOpen },
-  { href: "/analysis", label: "Analysis", icon: Microscope },
-];
-
-const MORE: NavItem[] = [
-  { href: "/today", label: "Five minutes", icon: Timer },
-  { href: "/strengths", label: "Strengths", icon: Target },
-  { href: "/review", label: "Game review", icon: FileSearch },
-  { href: "/live", label: "Live", icon: Radio },
-  { href: "/leagues", label: "League", icon: Trophy },
-  { href: "/coaches", label: "Find a coach", icon: UserSearch },
-];
-
-type Props = {
-  viewer: { name: string; role: "student" | "coach"; avatar?: string | null; admin?: boolean } | null;
-  authEnabled: boolean;
+const TAB_ICONS: Record<string, LucideIcon> = {
+  "/": Home,
+  "/learn": Route,
+  "/play": Swords,
+  "/puzzles": Puzzle,
+  "/openings": BookOpen,
+  "/students": Users,
+  "/lessons": GraduationCap,
 };
 
-function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" || pathname.startsWith("/learn") : pathname === href || pathname.startsWith(href + "/");
-}
+const SLIDE = { type: "spring", stiffness: 380, damping: 36 } as const;
+
+type Props = { viewer: Viewer; authEnabled: boolean };
 
 export function Sidebar(props: Props) {
   return <SidebarView {...props} pathname={usePathname()} />;
 }
 
-/** The sidebar without reading the URL (used as the loading placeholder, which must prerender). */
+/**
+ * The menu: a few big words at the side (bottom tabs on phones) and a "More" panel for the rest.
+ * Takes the path as a prop because it is also the loading placeholder, which must prerender ("" there).
+ */
 export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathname: string }) {
-  // Guests get the landing page at "/", so their first page is the road.
-  const items: NavItem[] = viewer ? [...MAIN] : [{ href: "/learn", label: "Learn", icon: Route }, ...MAIN.slice(1)];
-  if (viewer?.role === "coach") items.push({ href: "/students", label: "Students", icon: Users });
-  if (viewer) items.push({ href: "/lessons", label: "Lessons", icon: GraduationCap });
-  if (viewer?.admin) items.push({ href: "/admin", label: "Admin", icon: BarChart3 });
-
-  return (
-    <>
-      {/* Desktop sidebar */}
-      <aside className="bg-bg sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 short:py-3 md:flex">
-        <Link href="/" className="mb-8 shrink-0 px-3 transition-opacity short:mb-4 hover:opacity-80">
-          <Logo />
-        </Link>
-
-        <nav className="-mx-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 [scrollbar-width:none]!">
-          {items.map((item) => (
-            <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-          ))}
-          <span className="my-3 border-t border-line short:my-1.5" />
-          {MORE.map((item) => (
-            <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-          ))}
-        </nav>
-
-        <div className="flex shrink-0 flex-col gap-0.5 pt-2">
-          <NavLink
-            item={{ href: "/settings", label: "Settings", icon: Settings }}
-            active={isActive(pathname, "/settings")}
-          />
-          {viewer ? (
-            <Link
-              href="/account"
-              className="card card-hover mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5"
-            >
-              <Avatar name={viewer.name} src={viewer.avatar} />
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{viewer.name}</span>
-                <span className="block text-xs capitalize text-muted">{viewer.role}</span>
-              </span>
-            </Link>
-          ) : (
-            authEnabled && (
-              <div className="card mt-2 rounded-xl p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium">
-                  Playing as a guest
-                </p>
-                <p className="mt-1 text-[11px] leading-snug text-muted">Progress stays in this browser only.</p>
-                <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                  <Link href="/signup" className="btn btn-primary rounded-lg px-2 py-1.5 text-center text-xs font-medium">
-                    Sign up
-                  </Link>
-                  <Link
-                    href="/login"
-                    className={`btn btn-secondary flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs ${isActive(pathname, "/login") ? "border-accent/40" : ""}`}
-                  >
-                    <LogIn size={12} /> Sign in
-                  </Link>
-                </div>
-              </div>
-            )
-          )}
-          <p className="mt-3 px-3 text-[11px] text-faint short:mt-2">
-            <Link href="/privacy" className="hover:text-muted">
-              Privacy
-            </Link>
-            {" · "}
-            <Link href="/terms" className="hover:text-muted">
-              Terms
-            </Link>
-          </p>
-        </div>
-      </aside>
-
-      {/* Mobile top bar + bottom tabs */}
-      <div className="bar-top bg-bg fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line px-4 md:hidden">
-        <Link href="/">
-          <Logo />
-        </Link>
-        {viewer ? (
-          <Link href="/account" aria-label="Your account" className="flex items-center gap-2 rounded-xl py-1 pl-2 pr-1 transition-colors hover:bg-surface-2/60">
-            <span className="max-w-[9rem] truncate text-xs text-muted">{viewer.name.split(" ")[0]}</span>
-            <Avatar name={viewer.name} src={viewer.avatar} size={28} />
-          </Link>
-        ) : authEnabled ? (
-          <Link href="/login" className="btn btn-secondary flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs">
-            <LogIn size={13} /> Sign in
-          </Link>
-        ) : null}
-      </div>
-      <MobileTabs items={items} pathname={pathname} viewer={viewer} authEnabled={authEnabled} />
-    </>
-  );
-}
-
-/** Bottom tabs on small screens: the first four pages, and "More" for everything else. */
-function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]; pathname: string } & Props) {
+  const { side, tabs } = mainItems(viewer);
+  const { groups, tabOnly } = moreGroups(viewer);
   const [open, setOpen] = useState(false);
-  const tabs = items.slice(0, 4);
-  const rest = [...items.slice(4), ...MORE, { href: "/settings", label: "Settings", icon: Settings }];
-  const moreActive = rest.some((i) => isActive(pathname, i.href)) || isActive(pathname, "/account");
+  const panelId = useId();
+  const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const close = () => setOpen(false);
 
-  // Close the sheet after moving to another page, and with Escape.
+  // Also closes when the page changes some other way (the back button, a redirect).
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
     setOpen(false);
   }
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    panel.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      opener.current?.focus();
+    };
+    // Tabbing out of the panel closes it, so focus never sits on something it covers.
+    const onFocus = (e: FocusEvent) => {
+      const to = e.target as Element;
+      if (!panel.current?.contains(to) && !to.closest("[data-more-toggle]")) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
   }, [open]);
 
-  const tab = (active: boolean) => `relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] transition-colors ${active ? "text-accent" : "text-muted"}`;
-  const marker = (
-    <motion.span
-      layoutId="tab-active"
-      className="absolute top-0 h-[2px] w-8 rounded-md bg-accent"
-      transition={{ type: "spring", stiffness: 500, damping: 40 }}
-    />
-  );
+  const toggle = {
+    type: "button" as const,
+    "data-more-toggle": "",
+    "aria-expanded": open,
+    "aria-controls": panelId,
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+      opener.current = e.currentTarget;
+      setOpen((o) => !o);
+    },
+  };
+
+  const here = groups.flatMap((g) => g.items).find((i) => isActive(pathname, i.href));
+  const inSide = side.some((i) => isActive(pathname, i.href));
+  const moreTab = !!here && !tabs.some((i) => isActive(pathname, i.href));
+  const onAccount = isActive(pathname, "/account");
+  // The page you are on, when it lives behind "More".
+  const tucked = !inSide && !onAccount ? here : undefined;
 
   return (
     <>
-      <AnimatePresence>
-        {open && (
-          <>
-            <motion.div
-              key="shade"
-              className="fixed inset-0 z-30 bg-black/50 md:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-            />
-            <motion.div
-              key="sheet"
-              role="dialog"
-              aria-label="More pages"
-              className="card fixed inset-x-2 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-40 max-h-[70dvh] overflow-y-auto rounded-2xl p-2 md:hidden"
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-            >
-              {viewer ? (
-                <Link href="/account" className="mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-2/60">
-                  <Avatar name={viewer.name} src={viewer.avatar} size={38} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{viewer.name}</span>
-                    <span className="block text-xs text-muted">
-                      <span className="capitalize">{viewer.role}</span> · profile, picture and account
-                    </span>
-                  </span>
-                  <ChevronRight size={16} className="text-faint" />
-                </Link>
-              ) : (
-                authEnabled && (
-                  <div className="mb-1 grid grid-cols-2 gap-1.5 p-1.5">
-                    <Link href="/signup" className="btn btn-primary rounded-lg px-2 py-2 text-center text-sm font-medium">
-                      Sign up
-                    </Link>
-                    <Link href="/login" className="btn btn-secondary flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm">
-                      <LogIn size={14} /> Sign in
-                    </Link>
-                  </div>
-                )
-              )}
-              <div className="grid grid-cols-2 gap-1 border-t border-line pt-1">
-                {rest.map((item, i) => {
-                  const Icon = item.icon;
-                  const active = isActive(pathname, item.href);
-                  return (
-                    <motion.div key={item.href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i }}>
-                      <Link
-                        href={item.href}
-                        className={`flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm transition-colors ${active ? "bg-surface-2 font-medium text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"}`}
-                      >
-                        <Icon size={17} className={active ? "text-accent" : ""} />
-                        {item.label}
-                      </Link>
-                    </motion.div>
-                  );
-                })}
-              </div>
-              <p className="px-3 pb-1 pt-2 text-[11px] text-faint">
-                <Link href="/privacy" className="hover:text-muted">
-                  Privacy
-                </Link>
-                {" · "}
-                <Link href="/terms" className="hover:text-muted">
-                  Terms
-                </Link>
-              </p>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Side menu */}
+      <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-bg md:flex">
+        <Link href="/" onClick={close} aria-label="Boardside" className="mt-9 mb-8 shrink-0 self-start px-7 transition-opacity [@media(max-height:660px)]:mt-6 [@media(max-height:660px)]:mb-4 hover:opacity-80">
+          <Logo />
+        </Link>
 
-      <nav className="bar-bottom bg-bg fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]!">
+          {side.map((item, i) => (
+            // Whether the first page is Home or Learn is only known once the account is.
+            <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} dim={open} hidden={pathname === "" && i === 0} onClick={close} />
+          ))}
+          <button {...toggle} className={`${sideRow} cursor-pointer text-left ${open || tucked ? "text-text" : "text-muted hover:text-text"}`}>
+            {tucked && <SideMarker dim={open} />}
+            <span className="min-w-0 flex-1">
+              <span className="display stretch-hover block text-[28px]">More</span>
+              {tucked && <span className="mt-1 block truncate text-sm leading-none text-muted">{tucked.label}</span>}
+            </span>
+            <ChevronRight size={20} aria-hidden className={`shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+          </button>
+        </nav>
+
+        <div className="shrink-0">
+          {viewer ? (
+            <Link
+              href="/account"
+              onClick={close}
+              aria-current={onAccount ? "page" : undefined}
+              className={`relative flex items-center gap-3 border-t border-line px-7 py-5 transition-colors short:py-4 hover:bg-surface-2 focus-visible:-outline-offset-2 ${onAccount ? "bg-surface-2" : ""}`}
+            >
+              {onAccount && <SideMarker dim={open} />}
+              <Avatar name={viewer.name} src={viewer.avatar} size={40} />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{viewer.name}</span>
+                <span className="block text-sm text-muted">Account</span>
+              </span>
+            </Link>
+          ) : (
+            authEnabled && (
+              <div className="px-7 pb-7 short:pb-5">
+                <p className="mb-4 text-sm text-muted [@media(max-height:660px)]:hidden">Sign up to keep your progress on every device.</p>
+                <AuthLinks />
+              </div>
+            )
+          )}
+        </div>
+      </aside>
+
+      {/* Phone: top bar */}
+      <div className="bar-top fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line bg-bg px-5 md:hidden">
+        <Link href="/" onClick={close} aria-label="Boardside">
+          <Logo />
+        </Link>
+        {viewer ? (
+          <Link href="/account" onClick={close} aria-label="Your account" className="grid h-12 w-12 -mr-2 place-items-center">
+            <Avatar name={viewer.name} src={viewer.avatar} size={32} />
+          </Link>
+        ) : authEnabled ? (
+          <Link href="/login" onClick={close} className="-mr-3 flex h-12 items-center px-3 text-sm font-semibold">
+            Sign in
+          </Link>
+        ) : null}
+      </div>
+
+      <MorePanel id={panelId} open={open} groups={groups} tabOnly={tabOnly} pathname={pathname} onClose={close} panelRef={panel}>
+        {viewer ? (
+          <Link href="/account" className="flex items-center gap-4">
+            <Avatar name={viewer.name} src={viewer.avatar} size={52} />
+            <span className="min-w-0">
+              <span className="block truncate text-lg font-semibold">{viewer.name}</span>
+              <span className="block text-sm text-muted">{viewer.role === "coach" ? "Coach" : "Student"}</span>
+            </span>
+          </Link>
+        ) : (
+          authEnabled && <AuthLinks />
+        )}
+      </MorePanel>
+
+      {/* Phone: bottom tabs */}
+      <nav aria-label="Main" className="bar-bottom fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
         {tabs.map((item) => {
-          const active = !open && isActive(pathname, item.href);
-          const Icon = item.icon;
+          const active = isActive(pathname, item.href);
+          const Icon = TAB_ICONS[item.href];
           return (
-            <Link key={item.href} href={item.href} className={tab(active)}>
-              {active && marker}
-              <Icon size={19} strokeWidth={active ? 2.2 : 1.8} />
+            <Link key={item.href} href={item.href} onClick={close} aria-current={active ? "page" : undefined} className={tabClass(active && !open)}>
+              {active && !open && <TabMarker />}
+              <Icon size={22} strokeWidth={1.8} aria-hidden />
               {item.label}
             </Link>
           );
         })}
-        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className={tab(open || moreActive)}>
-          {(open || moreActive) && marker}
-          {open ? <X size={19} strokeWidth={2.2} /> : <Menu size={19} strokeWidth={moreActive ? 2.2 : 1.8} />}
+        <button {...toggle} className={tabClass(open || moreTab)}>
+          {(open || moreTab) && <TabMarker />}
+          {open ? <X size={22} strokeWidth={1.8} aria-hidden /> : <Menu size={22} strokeWidth={1.8} aria-hidden />}
           More
         </button>
       </nav>
@@ -290,8 +193,9 @@ function MobileTabs({ items, pathname, viewer, authEnabled }: { items: NavItem[]
   );
 }
 
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
-  const Icon = item.icon;
+const sideRow = "relative flex h-14 shrink-0 items-center gap-3 px-7 transition-colors duration-200 [@media(max-height:660px)]:h-12 [@media(min-height:900px)]:h-16 focus-visible:-outline-offset-2";
+
+function SideLink({ item, active, dim, hidden, onClick }: { item: NavItem; active: boolean; dim: boolean; hidden: boolean; onClick: () => void }) {
   // The whole page is only fetched once the pointer heads for it, so links never compete with the page being opened.
   const [near, setNear] = useState(false);
   return (
@@ -300,36 +204,38 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       prefetch={near || undefined}
       onPointerEnter={() => setNear(true)}
       onFocus={() => setNear(true)}
-      className={`group relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-sm short:py-[5px] transition-colors duration-200 ${
-        active ? "font-medium text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
-      }`}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={`${sideRow} ${hidden ? "invisible" : ""} ${active && !dim ? "text-text" : "text-muted hover:text-text"}`}
     >
-      {active && (
-        <motion.span
-          layoutId="nav-active"
-          className="absolute inset-0 rounded-md border border-line bg-surface-2"
-          transition={{ type: "spring", stiffness: 500, damping: 40 }}
-        />
-      )}
-      {active && (
-        <motion.span
-          layoutId="nav-accent"
-          className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
-          transition={{ type: "spring", stiffness: 500, damping: 40 }}
-        />
-      )}
-      <Icon
-        size={17}
-        strokeWidth={active ? 2.2 : 1.8}
-        className={`relative ${active ? "text-accent" : ""}`}
-      />
-      <span className="relative">{item.label}</span>
-      {item.soon && (
-        <span className="relative ml-auto rounded-md border border-line px-1.5 py-px text-xs text-faint">
-          Soon
-        </span>
-      )}
+      {active && <SideMarker dim={dim} />}
+      <span className="display stretch-hover text-[28px]">{item.label}</span>
     </Link>
+  );
+}
+
+/** The amber bar that slides to the page you are on. It steps back while the panel is open. */
+function SideMarker({ dim }: { dim: boolean }) {
+  return <motion.span layoutId="nav-active" aria-hidden className={`absolute inset-y-1.5 left-0 w-1.5 transition-colors ${dim ? "bg-line-strong" : "bg-accent"}`} transition={SLIDE} />;
+}
+
+const tabClass = (active: boolean) =>
+  `relative flex h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 text-xs font-medium transition-colors focus-visible:-outline-offset-2 ${active ? "text-text" : "text-muted"}`;
+
+function TabMarker() {
+  return <motion.span layoutId="tab-active" aria-hidden className="absolute inset-x-3 -top-px h-1 bg-accent" transition={SLIDE} />;
+}
+
+function AuthLinks() {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Link href="/signup" className="btn btn-primary flex h-11 items-center justify-center text-sm font-semibold whitespace-nowrap">
+        Sign up
+      </Link>
+      <Link href="/login" className="btn btn-secondary flex h-11 items-center justify-center text-sm font-semibold whitespace-nowrap">
+        Sign in
+      </Link>
+    </div>
   );
 }
 

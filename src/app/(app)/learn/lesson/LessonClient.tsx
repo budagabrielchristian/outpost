@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { Exercise } from "@/components/learn/Exercises";
 import { RoadError } from "@/components/learn/Road";
+import { RoadStep } from "@/components/learn/RoadStep";
 import { buttonClass } from "@/components/ui";
 import { keepStreak, ownMistakes, streakNow, weakTheme, type Daily } from "@/lib/daily";
 import { useGames } from "@/lib/data/games";
@@ -196,10 +197,13 @@ function LessonDone({ stop, right, total, from, streak, learn, guest }: { stop: 
   return (
     <div className="mx-auto max-w-5xl p-5 md:p-10">
       <section className="slab on-amber bg-accent p-6 text-accent-ink md:p-10">
-        <h1 className="text-[56px] md:text-[104px]">{chapterOver ? `${CHAPTERS[stop.chapter].title}: done` : "Lesson done"}</h1>
+        <h1 className="text-[56px] md:text-[88px]">{chapterOver ? `${CHAPTERS[stop.chapter].title}: done` : "Lesson done"}</h1>
         <p className="mt-4 text-lg font-medium">
           {right === total ? "Everything right on the first try." : `${right} of ${total} right on the first try. The ones you missed come back in your own lessons.`}
         </p>
+        <div className="mt-8">
+          <RoadStep from={stop} learn={learn} />
+        </div>
         <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-4">
           <div className="flex flex-col-reverse">
             <dt className="font-semibold">{level > from ? `level, up from ${from}` : "level"}</dt>
@@ -306,8 +310,11 @@ function TestResult({ title, text, learn, guest }: { title: string; text: string
   return (
     <div className="mx-auto max-w-5xl p-5 md:p-10">
       <section className="slab on-amber bg-accent p-6 text-accent-ink md:p-10">
-        <h1 className="text-[56px] md:text-[104px]">{title}</h1>
+        <h1 className="text-[56px] md:text-[88px]">{title}</h1>
         <p className="mt-4 max-w-xl text-lg font-medium">{text}</p>
+        <div className="mt-8">
+          <RoadStep learn={learn} />
+        </div>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href={`/learn/lesson?id=${next.id}`} replace className="btn btn-ink inline-flex h-13 items-center gap-2 px-6 font-semibold">
             Start: {next.title} <ArrowRight size={17} />

@@ -318,6 +318,84 @@ p {
   animation: none;
 }
 
+/*
+ * The "More" panel of the menu (MorePanel.tsx): wipes out from the side menu, or up from the tabs on a phone.
+ * It has its own layer so it can finish closing above a page that is already wiping in.
+ */
+.more-panel {
+  clip-path: inset(100% 0 0 0);
+  visibility: hidden;
+  transition:
+    clip-path 300ms var(--ease-wipe),
+    visibility 0s 300ms;
+}
+@media (min-width: 48rem) {
+  .more-panel {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+.more-panel[data-open] {
+  clip-path: inset(0);
+  visibility: visible;
+  transition: clip-path 420ms var(--ease-wipe);
+}
+.more-row {
+  opacity: 0;
+  transform: translateX(-24px);
+  /* On the way out the rows stay until the panel has closed over them. */
+  transition:
+    opacity 0s 300ms,
+    transform 0s 300ms;
+}
+.more-panel[data-open] .more-row {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 260ms ease,
+    transform 480ms var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 24ms + 140ms);
+}
+.more-shade {
+  background: rgb(18 17 15 / 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.more-shade[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (max-width: 47.99rem) {
+  :root:has(.more-panel[data-open]) {
+    overflow: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .more-panel,
+  .more-panel .more-row {
+    transition-delay: 0ms !important;
+  }
+}
+:root:not(.theme-wipe) .more-shade {
+  view-transition-name: more-shade;
+}
+:root:not(.theme-wipe) .more-panel {
+  view-transition-name: more-panel;
+}
+::view-transition-group(more-shade),
+::view-transition-group(more-panel) {
+  z-index: 20;
+  animation: none;
+}
+::view-transition-old(more-shade),
+::view-transition-old(more-panel) {
+  display: none;
+}
+::view-transition-new(more-shade),
+::view-transition-new(more-panel) {
+  animation: none;
+}
+
 /* A picture that stays on screen between two views (the opponent, from the picker to the board). */
 ::view-transition-group(.carry) {
   z-index: 20;
@@ -389,8 +467,8 @@ p {
 .stretch-hover {
   transition: font-stretch 320ms var(--ease-out-expo);
 }
-a:hover > .stretch-hover,
-a:focus-visible > .stretch-hover {
+:is(a, button):hover .stretch-hover,
+:is(a, button):focus-visible .stretch-hover {
   font-stretch: 100%;
 }
 

@@ -7,7 +7,17 @@ export async function ViewerSidebar() {
   const viewer = await getViewer();
   return (
     <Sidebar
-      viewer={viewer ? { name: viewer.profile.display_name, role: viewer.profile.role, avatar: viewer.profile.avatar_url, admin: viewer.admin } : null}
+      viewer={
+        viewer
+          ? {
+              name: viewer.profile.display_name,
+              role: viewer.profile.role,
+              avatar: viewer.profile.avatar_url,
+              admin: viewer.admin,
+              username: viewer.profile.username,
+            }
+          : null
+      }
       authEnabled={isSupabaseConfigured}
     />
   );
