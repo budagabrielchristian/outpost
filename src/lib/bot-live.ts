@@ -1,5 +1,6 @@
 "use client";
 
+import { send } from "@/lib/data/send";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/data/session";
 
@@ -104,7 +105,7 @@ export function useBroadcastBotGame(snapshot: Snapshot | null) {
     return () => {
       const s = last.current;
       if (s?.status === "playing" && userId) {
-        void supabase!.from("bot_live_games").update({ status: "left", updated_at: new Date().toISOString() }).eq("user_id", userId).eq("game_id", s.gameId);
+        send(supabase!.from("bot_live_games").update({ status: "left", updated_at: new Date().toISOString() }).eq("user_id", userId).eq("game_id", s.gameId));
       }
     };
   }, [enabled, supabase, userId]);

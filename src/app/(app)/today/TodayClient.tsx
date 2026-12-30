@@ -1,5 +1,6 @@
 "use client";
 
+import { send } from "@/lib/data/send";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Lightbulb } from "lucide-react";
@@ -118,7 +119,7 @@ export function TodayClient() {
     // The last puzzle of an assigned set hands the whole set in.
     const set = homework?.puzzles.find((h) => h.id === item.assignment);
     if (set && supabase && set.ids.every((id) => next.homework[set.id]?.includes(id))) {
-      void supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", set.id);
+      send(supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", set.id));
     }
   }
 

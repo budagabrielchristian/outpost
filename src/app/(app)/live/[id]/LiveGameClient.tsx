@@ -1,5 +1,6 @@
 "use client";
 
+import { send as sendRequest } from "@/lib/data/send";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -390,7 +391,7 @@ export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onEx
                       variant="primary"
                       onClick={() => {
                         setConfirmResign(false);
-                        void supabase?.rpc("finish_live_game", { game: id, kind: "resign" });
+                        if (supabase) sendRequest(supabase.rpc("finish_live_game", { game: id, kind: "resign" }));
                       }}
                     >
                       Confirm

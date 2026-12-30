@@ -1,5 +1,6 @@
 "use client";
 
+import { send } from "@/lib/data/send";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -234,7 +235,7 @@ export function PuzzlesClient() {
       else {
         setPuzzle(null);
         if (assignment && supabase) {
-          void supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", assignment);
+          send(supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", assignment));
         }
       }
     } else next();

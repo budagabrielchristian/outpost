@@ -1,5 +1,6 @@
 "use client";
 
+import { send } from "@/lib/data/send";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -209,7 +210,7 @@ export function ReviewClient() {
       save({ ...loaded.saved, review: result });
       addXp(XP.review);
     } else if (loaded?.own && loaded.id && supabase) {
-      void supabase.from("games").update({ review: result }).eq("id", loaded.id);
+      send(supabase.from("games").update({ review: result }).eq("id", loaded.id));
     }
   }, [game, loaded, save, addXp, supabase, openAt]);
 

@@ -1,5 +1,7 @@
 "use client";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { send } from "./send";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
 import { readLocal, removeLocal, writeLocal } from "./synced";
@@ -44,12 +46,13 @@ export function useGames() {
       if (guest.length > 0) {
         writeLocal(userId, KEY, guest);
         removeLocal("guest", KEY);
-        if (supabase) void supabase.from("games").upsert(guest.map((g) => toRow(g, userId)));
+        if (supabase) send(supabase.from("games").upsert(guest.map((g) => toRow(g, userId))));
       }
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read from storage once the session is known
     setGames(listLocalGames(userId));
     setLoaded(true);
+    if (supabase && userId) void uploadMissing(supabase, userId);
   }, [userId, supabase]);
 
   const save = useCallback(
@@ -57,7 +60,7 @@ export function useGames() {
       const list = [game, ...listLocalGames(userId).filter((g) => g.id !== game.id)].slice(0, MAX);
       writeLocal(owner(userId), KEY, list);
       setGames(list);
-      if (supabase && userId) void supabase.from("games").upsert(toRow(game, userId));
+      if (supabase && userId) send(supabase.from("games").upsert(toRow(game, userId)));
     },
     [supabase, userId],
   );
@@ -78,7 +81,27 @@ function toRow(game: SavedGame, userId: string) {
     rating_after: game.ratingAfter != null ? Math.round(game.ratingAfter) : null,
     accuracy: game.review ? (game.color === "w" ? game.review.accuracy.w : game.review.accuracy.b) : null,
     review: game.review ?? null,
+    created_at: game.createdAt,
   };
+}
+
+const uploaded = new Set<string>();
+
+/** Sends the games (and reviews) this browser has and the account doesn't, once per visit. */
+async function uploadMissing(supabase: SupabaseClient, userId: string) {
+  if (uploaded.has(userId)) return;
+  uploaded.add(userId);
+  const local = listLocalGames(userId).filter((g) => /^[0-9a-f-]{36}$/i.test(g.id));
+  if (!local.length) return;
+  const { data, error } = await supabase
+    .from("games")
+    .select("id, accuracy, reviewed:review->version")
+    .eq("user_id", userId)
+    .in("id", local.map((g) => g.id));
+  if (error) return console.error("Games not checked:", error.message);
+  const reviewed = new Map(data.map((r) => [r.id as string, r.reviewed != null || r.accuracy != null]));
+  const missing = local.filter((g) => !reviewed.has(g.id) || (g.review && !reviewed.get(g.id)));
+  for (let i = 0; i < missing.length; i += 10) send(supabase.from("games").upsert(missing.slice(i, i + 10).map((g) => toRow(g, userId))));
 }
 
 export function newGameId() {

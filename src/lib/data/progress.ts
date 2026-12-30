@@ -1,5 +1,6 @@
 "use client";
 
+import { send } from "./send";
 import { useCallback } from "react";
 import { NEW_RATING, type Rating } from "@/lib/rating";
 import { useSession } from "./session";
@@ -45,7 +46,7 @@ export function useAddXp() {
       const current = readLocal<number>(owner, key)?.v ?? 0;
       writeLocal(owner, key, current + amount);
       window.dispatchEvent(new CustomEvent("outpost:xp", { detail: amount }));
-      if (supabase && userId) void supabase.rpc("add_xp", { amount: Math.min(100, Math.max(1, Math.round(amount))) });
+      if (supabase && userId) send(supabase.rpc("add_xp", { amount: Math.min(100, Math.max(1, Math.round(amount))) }));
     },
     [supabase, userId],
   );

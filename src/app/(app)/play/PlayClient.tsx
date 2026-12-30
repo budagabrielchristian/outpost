@@ -1,5 +1,6 @@
 "use client";
 
+import { send } from "@/lib/data/send";
 import Link from "next/link";
 import { startTransition, useCallback, useEffect, useId, useRef, useState, ViewTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -135,7 +136,7 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
         setRatings({ ...ratings, bots: after });
       }
       if (!lesson && assignmentId && supabase && gameRef.current.moves.length >= 10 && getBot(assignmentBotRef.current ?? "").id === bot.id) {
-        void supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", assignmentId);
+        send(supabase.from("assignments").update({ completed_at: new Date().toISOString() }).eq("id", assignmentId));
       }
       // League game: only against this week's rival, rated, signed in.
       let earned: number | undefined;
