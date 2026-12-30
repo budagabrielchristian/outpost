@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Square } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Check, FileUp, RefreshCcw, RotateCcw, Cpu } from "lucide-react";
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Check, FileUp, RefreshCcw, RotateCcw, Cpu, Pause, Play } from "lucide-react";
 import { EvalBar } from "@/components/review/EvalViz";
 import { EngineLines, useEngineLines } from "@/components/review/EngineLines";
 import { lineScore } from "@/lib/engine/engine";
 import { Board, type Arrow, type Orientation } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
+import { useAutoplay } from "@/lib/chess/useAutoplay";
 import { useGame } from "@/lib/chess/useGame";
 import { Button, Card } from "@/components/ui";
 import { useGames } from "@/lib/data/games";
@@ -44,6 +45,7 @@ export function AnalysisBoard() {
     : [];
 
   const { goTo, ply } = game;
+  const auto = useAutoplay(ply, game.moves.length, goTo);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -148,12 +150,15 @@ export function AnalysisBoard() {
           <MoveList moves={game.moves} ply={game.ply} startMoveNumber={game.startMoveNumber} startsWithBlack={game.startsWithBlack} onSelect={game.goTo} />
         </div>
 
-        <div className="grid grid-cols-4 gap-1 border-t border-line p-2">
+        <div className="grid grid-cols-5 gap-1 border-t border-line p-2">
           <NavButton label="First move (Home)" onClick={() => game.goTo(0)} disabled={game.ply === 0}>
             <ChevronFirst size={18} />
           </NavButton>
           <NavButton label="Previous (←)" onClick={() => game.goTo(game.ply - 1)} disabled={game.ply === 0}>
             <ChevronLeft size={18} />
+          </NavButton>
+          <NavButton label={auto.playing ? "Pause" : "Play the game"} onClick={auto.toggle} disabled={!game.moves.length}>
+            {auto.playing ? <Pause size={18} className="text-accent" /> : <Play size={18} />}
           </NavButton>
           <NavButton label="Next (→)" onClick={() => game.goTo(game.ply + 1)} disabled={game.ply === game.moves.length}>
             <ChevronRight size={18} />

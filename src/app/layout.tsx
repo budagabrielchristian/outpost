@@ -10,7 +10,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Boardside", template: "%s · Boardside" },
-  description: "Your chess coach, between lessons: review your games, ask why a move was wrong, and train five minutes a day on your own mistakes.",
+  description: "Learn chess one lesson at a time, from your first move or from your level. Your own mistakes become lessons.",
   // Link previews (WhatsApp, Discord, X) need full image URLs.
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   openGraph: { siteName: "Boardside", type: "website" },

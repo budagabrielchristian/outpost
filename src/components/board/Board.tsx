@@ -68,6 +68,30 @@ function fromGrid(col: number, row: number, o: Orientation): Square {
   return `${FILES[f]}${r + 1}` as Square;
 }
 
+/** The position once the queued moves have been played, without checking that they are legal. */
+function withPremoves(position: Map<Square, PieceCode>, premoves: BoardMove[]): Map<Square, PieceCode> {
+  if (!premoves.length) return position;
+  const map = new Map(position);
+  for (const { from, to, promotion } of premoves) {
+    const code = map.get(from);
+    if (!code) continue;
+    map.delete(from);
+    map.set(to, promotion ? (`${code[0]}${promotion.toUpperCase()}` as PieceCode) : code);
+    if (code[1] === "K" && Math.abs(fileOf(from) - fileOf(to)) === 2) {
+      const short = fileOf(to) > fileOf(from);
+      const corner = `${short ? "h" : "a"}${from[1]}` as Square;
+      const rook = map.get(corner);
+      if (rook) {
+        map.delete(corner);
+        map.set(`${short ? "f" : "d"}${from[1]}` as Square, rook);
+      }
+    }
+  }
+  return map;
+}
+
+const NO_PREMOVES: BoardMove[] = [];
+
 let uid = 0;
 
 /**
@@ -169,8 +193,8 @@ type Props = {
   onMove?: (move: BoardMove) => void;
   /** Extra arrows drawn by the app (e.g. engine suggestions). */
   shapes?: Arrow[];
-  /** Queued move for the side that is not to move (set via onPremove). */
-  premove?: BoardMove | null;
+  /** Moves queued for the side that is not to move, in order. onPremove adds one; null clears them all. */
+  premoves?: BoardMove[];
   onPremove?: (move: BoardMove | null) => void;
   /** Small labels in a square's corner (e.g. move quality in reviews). */
   badges?: Badge[];
@@ -220,7 +244,7 @@ export function Board({
   lastMove = null,
   onMove,
   shapes = [],
-  premove = null,
+  premoves = NO_PREMOVES,
   onPremove,
   badges = [],
   marks: appMarks = [],
@@ -233,7 +257,8 @@ export function Board({
   const ghostRef = useRef<HTMLDivElement>(null);
 
   // Pieces are re-derived whenever the position (fen) changes.
-  const [placed, setPlaced] = useState(() => ({ fen, pieces: initialPieces(fen), drop: null as BoardMove | null }));
+  const position = useMemo(() => withPremoves(parseFen(fen), premoves), [fen, premoves]);
+  const [placed, setPlaced] = useState(() => ({ fen, position, pieces: initialPieces(fen), drop: null as BoardMove | null }));
   const [selected, setSelected] = useState<Square | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [hover, setHover] = useState<Square | null>(null);
@@ -242,15 +267,16 @@ export function Board({
   const [marks, setMarks] = useState<Mark[]>([]);
   const [drawing, setDrawing] = useState<Arrow | null>(null);
 
-  if (placed.fen !== fen) {
-    setPlaced({ fen, pieces: diffPieces(placed.pieces, parseFen(fen), placed.drop), drop: null });
-    setSelected(null);
-    setPromo(null);
-    setArrows([]);
-    setMarks([]);
+  if (placed.position !== position) {
+    setPlaced({ fen, position, pieces: diffPieces(placed.pieces, position, placed.drop), drop: null });
+    // A piece picked up for a premove stays picked up when the opponent moves.
+    if (!selected || !onPremove || placed.position.get(selected) !== position.get(selected)) setSelected(null);
+    if (placed.fen !== fen) {
+      setPromo(null);
+      setArrows([]);
+      setMarks([]);
+    }
   }
-
-  const position = useMemo(() => parseFen(fen), [fen]);
 
   const { movesFrom, turn, checkSquare } = useMemo(() => {
     const movesFrom = new Map<Square, Move[]>();
@@ -305,6 +331,7 @@ export function Board({
     if (mover && isPremoveColor(mover[0] as "w" | "b")) {
       const lastRank = mover[1] === "P" && (to[1] === "8" || to[1] === "1");
       setSelected(null);
+      if (dropped) setPlaced((p) => ({ ...p, drop: { from, to } }));
       onPremove?.({ from, to, promotion: lastRank ? "q" : undefined });
       return;
     }
@@ -324,13 +351,12 @@ export function Board({
     if (!sq) return;
 
     if (e.button === 2) {
-      if (premove) onPremove?.(null);
+      if (premoves.length) onPremove?.(null);
       setDrawing({ from: sq, to: sq, color: shapeColor(e) });
       return;
     }
     if (e.button !== 0) return;
 
-    if (premove) onPremove?.(null);
     setArrows([]);
     setMarks([]);
     if (promo) {
@@ -355,6 +381,8 @@ export function Board({
       setHover(sq);
       return;
     }
+    // A click on the empty board takes the queued moves back.
+    if (premoves.length) onPremove?.(null);
     setSelected(null);
   }
 
@@ -443,7 +471,7 @@ export function Board({
           const grabbable = piece && onMove && canMoveColor(piece[0] as "w" | "b");
           const isLast = lastMove && (lastMove[0] === sq || lastMove[1] === sq);
           const isSel = (drag?.from ?? selected) === sq;
-          const isPre = premove && (premove.from === sq || premove.to === sq);
+          const isPre = premoves.some((m) => m.from === sq || m.to === sq);
           return (
             <div
               key={sq}

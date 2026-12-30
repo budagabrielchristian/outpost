@@ -12,7 +12,7 @@ import { formatRating, NEW_RATING } from "@/lib/rating";
 import { BOARD_THEMES } from "@/lib/board-themes";
 import { useSettings, type AnimationSpeed } from "@/lib/settings";
 import { useGame } from "@/lib/chess/useGame";
-import { playSound } from "@/lib/sounds";
+import { playSound, setSoundStyle, SOUND_STYLES } from "@/lib/sounds";
 
 export function SettingsPanel() {
   const { settings, update } = useSettings();
@@ -84,6 +84,18 @@ export function SettingsPanel() {
           <Section title="Sound">
             <Row label="Move sounds">
               <Toggle checked={settings.sound} onChange={(v) => update({ sound: v })} />
+            </Row>
+            <Row label="Style">
+              <Segmented
+                value={settings.soundStyle}
+                onChange={(soundStyle) => {
+                  update({ soundStyle });
+                  setSoundStyle(soundStyle);
+                  if (settings.sound) playSound("capture", settings.volume);
+                }}
+                options={SOUND_STYLES}
+                id="sound-style"
+              />
             </Row>
             <Row label="Volume">
               <div className="flex items-center gap-3">

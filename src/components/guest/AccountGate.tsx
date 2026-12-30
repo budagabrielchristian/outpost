@@ -1,26 +1,37 @@
-import Link from "next/link";
-import { Button, buttonClass } from "@/components/ui";
+"use client";
 
-/** Shown to visitors who have used their free game review: what a free account adds. */
-export function AccountGate({ gameSaved, onReopen }: { gameSaved?: boolean; onReopen?: () => void }) {
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { buttonClass } from "@/components/ui";
+import { useSession } from "@/lib/data/session";
+
+/** Every kind of analysis needs an account: visitors see what one adds instead of the tool. */
+export function AccountOnly({ title, text, inline, children }: { title: string; text: string; /** Inside a page that has its own heading. */ inline?: boolean; children: React.ReactNode }) {
+  const { supabase, userId } = useSession();
+  if (!supabase || userId) return children;
+  if (userId === undefined)
+    return (
+      <div className={inline ? "" : "mx-auto max-w-6xl p-5 md:p-10"} aria-busy>
+        <div className="skeleton h-24 max-w-2xl" />
+        <div className="skeleton mt-6 h-72" />
+      </div>
+    );
+  return <AccountGate title={title} text={text} inline={inline} />;
+}
+
+function AccountGate({ title, text, inline }: { title: string; text: string; inline?: boolean }) {
+  const path = usePathname();
+  const query = useSearchParams().toString();
+  const here = query ? `${path}?${query}` : path;
   return (
-    <div className="mx-auto max-w-6xl p-5 md:p-10">
-      <h1 className="max-w-3xl text-[52px] md:text-[84px]">Keep reviewing with a free account</h1>
-      <p className="mt-6 max-w-lg leading-relaxed text-muted">
-        You&apos;ve used the review that comes without one. An account is free: review your games, ask why a move was wrong, and train on the mistakes you
-        actually make.
-      </p>
-      {gameSaved && <p className="mt-4 max-w-lg font-medium">This game is kept in your browser and moves to your account when you sign up.</p>}
+    <div className={inline ? "py-2" : "mx-auto max-w-6xl p-5 md:p-10"}>
+      {inline ? <h2 className="text-2xl font-bold">{title}</h2> : <h1 className="max-w-3xl text-[52px] md:text-[84px]">{title}</h1>}
+      <p className={`max-w-lg leading-relaxed text-muted ${inline ? "mt-2" : "mt-6"}`}>{text}</p>
       <div className="mt-7 flex flex-wrap gap-2">
         <Link href="/signup" className={buttonClass("primary", "lg")}>
           Create a free account
         </Link>
-        {onReopen && (
-          <Button size="lg" onClick={onReopen}>
-            Open your free review
-          </Button>
-        )}
-        <Link href="/login?next=/review" className={buttonClass("ghost", "lg")}>
+        <Link href={`/login?next=${encodeURIComponent(here)}`} className={buttonClass("ghost", "lg")}>
           Sign in
         </Link>
       </div>

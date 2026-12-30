@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useAutoplay } from "@/lib/chess/useAutoplay";
 import { Chess, type Square } from "chess.js";
-import { ChevronLeft, ChevronRight, Flag, Handshake, Microscope, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag, Handshake, Microscope, Pause, Play, X } from "lucide-react";
 import { Board, type BoardMove } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
 import { Clock, PlayerBar, material } from "@/components/play/parts";
@@ -41,7 +42,7 @@ export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onEx
   const [missing, setMissing] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
   const [view, setView] = useState<number | null>(null); // null = follow the live position
-  const [premove, setPremove] = useState<BoardMove | null>(null);
+  const [premoves, setPremoves] = useState<BoardMove[]>([]);
   const [confirmResign, setConfirmResign] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
@@ -174,14 +175,15 @@ export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onEx
     [supabase, game, myColor, chess, id, load],
   );
 
-  // Play a queued premove once it's our turn.
+  // Play the next queued premove once it's our turn.
   useEffect(() => {
-    if (!premove || !active || turn !== myColor) return;
-    const m = premove;
+    if (!premoves.length || !active || turn !== myColor) return;
+    const [m, ...rest] = premoves;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- consume the premove
-    setPremove(null);
-    void send(m);
-  }, [premove, active, turn, myColor, send]);
+    setPremoves(rest);
+    // One that no longer works cancels everything queued behind it.
+    void send(m).then((ok) => !ok && setPremoves([]));
+  }, [premoves, active, turn, myColor, send]);
 
   // Save the finished game to my history once.
   useEffect(() => {
@@ -231,6 +233,8 @@ export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onEx
     return () => window.removeEventListener("keydown", onKey);
   }, [moves.length]);
 
+  const auto = useAutoplay(shownPly, moves.length, (p) => setView(p >= moves.length ? null : p));
+
   if (missing) {
     return (
       <div className="p-10 text-center">
@@ -273,8 +277,8 @@ export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onEx
           movable={active && myColor && view === null ? myColor : "none"}
           lastMove={lastMove}
           onMove={(m) => void send(m)}
-          premove={premove}
-          onPremove={setPremove}
+          premoves={premoves}
+          onPremove={active && myColor && view === null ? (m) => setPremoves((q) => (m ? [...q, m] : [])) : undefined}
         />
         {bar(bottomColor)}
       </div>
@@ -356,6 +360,11 @@ export function LiveGameClient({ id, embedded }: { id: string; embedded?: { onEx
           <button className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 disabled:opacity-30" onClick={() => setView(Math.max(0, shownPly - 1))} disabled={shownPly === 0} aria-label="Back">
             <ChevronLeft size={18} />
           </button>
+          {finished && moves.length > 0 && (
+            <button className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2" onClick={auto.toggle} aria-label={auto.playing ? "Pause" : "Play the game"}>
+              {auto.playing ? <Pause size={18} className="text-accent" /> : <Play size={18} />}
+            </button>
+          )}
           <button
             className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 disabled:opacity-30"
             onClick={() => setView(shownPly + 1 >= moves.length ? null : shownPly + 1)}

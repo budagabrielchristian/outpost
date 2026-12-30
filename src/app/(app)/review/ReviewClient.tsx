@@ -10,6 +10,8 @@ import {
   Check,
   ChevronFirst,
   ChevronLast,
+  Pause,
+  Play,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -24,6 +26,9 @@ import {
   X,
 } from "lucide-react";
 import { Board, type Arrow, type Badge, type BoardMove } from "@/components/board/Board";
+import { useAutoplay } from "@/lib/chess/useAutoplay";
+import { PinButton } from "@/components/profile/PinButton";
+import { MAX_PINS, useShowcase } from "@/lib/data/showcase";
 import { AskWhy } from "@/components/review/AskWhy";
 import { EngineLines, useEngineLines } from "@/components/review/EngineLines";
 import { MoveList } from "@/components/board/MoveList";
@@ -35,10 +40,8 @@ import { CLASS_META, CLASS_ORDER, classCounts, estimateRatings, reviewGame, save
 import { formatScore, lineScore } from "@/lib/engine/engine";
 import { playSound } from "@/lib/sounds";
 import { OnlineGames } from "@/components/online/OnlineGames";
-import { AccountGate } from "@/components/guest/AccountGate";
 import { useGames, type SavedGame } from "@/lib/data/games";
-import { useFreeReview } from "@/lib/data/free-review";
-import { useSession, useIsGuest } from "@/lib/data/session";
+import { useSession } from "@/lib/data/session";
 import { useAddXp, XP } from "@/lib/data/progress";
 import { useSettings } from "@/lib/settings";
 import { exportReviewDocx } from "@/lib/export-docx";
@@ -74,8 +77,8 @@ export function ReviewClient() {
   const { supabase, userId } = useSession();
   const { settings } = useSettings();
   const addXp = useAddXp();
-  const guest = useIsGuest();
-  const [free, spendFree] = useFreeReview();
+  const pins = useShowcase({ track: true });
+  const { showcase, toggle: togglePin } = pins;
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -145,14 +148,6 @@ export function ReviewClient() {
     setVari(null);
   }, [loaded, loadPgn, goTo, openAt]);
 
-  /** A visitor on a second game: that one needs an account. */
-  const gated = guest && !!free && (loaded ? loaded.pgn !== free.pgn : !gameId);
-  const reopenFree = () => {
-    if (!free) return;
-    if (gameId) router.replace("/review");
-    setLoaded({ pgn: free.pgn, player: free.player, review: free.review, own: false });
-  };
-
   /** Leave this game for the list of games. */
   const backToGames = () => {
     setLoaded(null);
@@ -210,24 +205,25 @@ export function ReviewClient() {
     setProgress(null);
     setReview(result);
     game.goTo(openAt);
-    if (guest && loaded) spendFree({ pgn: loaded.pgn, player: loaded.player, review: result });
     if (loaded?.own && loaded.saved) {
       save({ ...loaded.saved, review: result });
       addXp(XP.review);
     } else if (loaded?.own && loaded.id && supabase) {
       void supabase.from("games").update({ review: result }).eq("id", loaded.id);
     }
-  }, [game, loaded, save, addXp, supabase, openAt, guest, spendFree]);
+  }, [game, loaded, save, addXp, supabase, openAt]);
 
   // Review automatically once a game without a review is loaded.
   const autoStarted = useRef<string | null>(null);
   useEffect(() => {
-    if (userId === undefined || free === undefined || gated || !loaded || review || !game.moves.length || progress) return;
+    if (userId === undefined || !loaded || review || !game.moves.length || progress) return;
     const key = loaded.id ?? loaded.pgn;
     if (autoStarted.current === key) return;
     autoStarted.current = key;
     void runReview();
-  }, [userId, free, gated, loaded, review, game.moves.length, progress, runReview]);
+  }, [userId, loaded, review, game.moves.length, progress, runReview]);
+
+  const auto = useAutoplay(vari ? vari.ply : game.ply, vari ? vari.moves.length : game.moves.length, vari ? variGo : game.goTo);
 
   /* keyboard */
   const { ply } = game;
@@ -339,14 +335,12 @@ export function ReviewClient() {
     }
   }
 
-  if (gated) return <AccountGate gameSaved={!!gameId} onReopen={reopenFree} />;
-
   /* ───────────── no game chosen: list + import ───────────── */
 
   if (!gameId && !loaded) {
     return (
       <Picker
-        guest={guest}
+        pins={pins}
         games={games}
         onImport={(pgn, player = "w") => {
           const ok = (() => {
@@ -485,6 +479,9 @@ export function ReviewClient() {
             >
               <Microscope size={16} />
             </Link>
+            {loaded?.own && loaded.id && (
+              <PinButton pinned={showcase.games.includes(loaded.id)} full={showcase.games.length >= MAX_PINS} what="this game" onToggle={() => togglePin("games", loaded.id!)} />
+            )}
             {loaded && <PgnButtons pgn={loaded.pgn} />}
             <button
               onClick={() => setFlipped((f) => !f)}
@@ -649,12 +646,15 @@ export function ReviewClient() {
         </div>
         {!vari && <p className="border-t border-line px-4 py-1.5 text-center text-[11px] text-faint">Move a piece to try your own line with the engine.</p>}
 
-        <div className="grid grid-cols-4 gap-1 border-t border-line p-2">
+        <div className="grid grid-cols-5 gap-1 border-t border-line p-2">
           <Nav onClick={() => (vari ? variGo(0) : game.goTo(0))} disabled={vari ? vari.ply === 0 : game.ply === 0} label="First">
             <ChevronFirst size={18} />
           </Nav>
           <Nav onClick={() => (vari ? variGo(vari.ply - 1) : game.goTo(game.ply - 1))} disabled={vari ? vari.ply === 0 : game.ply === 0} label="Previous">
             <ChevronLeft size={18} />
+          </Nav>
+          <Nav onClick={auto.toggle} disabled={!game.moves.length} label={auto.playing ? "Pause" : "Play the game"}>
+            {auto.playing ? <Pause size={18} className="text-accent" /> : <Play size={18} />}
           </Nav>
           <Nav
             onClick={() => (vari ? variGo(vari.ply + 1) : game.goTo(game.ply + 1))}
@@ -685,15 +685,9 @@ export function ReviewClient() {
               coach.error && <p className="mb-2 text-sm text-danger">{coach.error}</p>
             )}
             <div className="mt-2 grid grid-cols-2 gap-2">
-              {guest ? (
-                <Link href="/signup" className={buttonClass("primary", "sm")}>
-                  Create a free account
-                </Link>
-              ) : (
-                <Button size="sm" variant={coach.text ? "secondary" : "primary"} onClick={askCoach} disabled={coach.loading}>
-                  <Sparkles size={14} /> {coach.loading ? "Thinking…" : coach.text ? "Sum up again" : "Sum up the game"}
-                </Button>
-              )}
+              <Button size="sm" variant={coach.text ? "secondary" : "primary"} onClick={askCoach} disabled={coach.loading}>
+                <Sparkles size={14} /> {coach.loading ? "Thinking…" : coach.text ? "Sum up again" : "Sum up the game"}
+              </Button>
               <Button size="sm" onClick={exportWord} disabled={exporting}>
                 <FileDown size={14} /> {exporting ? "Exporting…" : "Word export"}
               </Button>
@@ -723,9 +717,12 @@ function Nav({ children, onClick, disabled, label }: { children: React.ReactNode
 
 const acc = (g: SavedGame) => savedReview(g.review, g.pgn)?.accuracy[g.color] ?? null;
 
-function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]; onImport: (pgn: string, player?: "w" | "b") => boolean }) {
+function Picker({ games, pins, onImport }: { games: SavedGame[]; pins: ReturnType<typeof useShowcase>; onImport: (pgn: string, player?: "w" | "b") => boolean }) {
   // The box keeps its own text, so a game pasted before the page's code has loaded isn't wiped.
   const box = useRef<HTMLTextAreaElement>(null);
+  const { showcase, toggle: togglePin } = pins;
+  const recent = games.slice(0, 30);
+  const listed = [...games.filter((g) => showcase.games.includes(g.id)), ...recent.filter((g) => !showcase.games.includes(g.id))];
   const [filled, setFilled] = useState(false);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -733,12 +730,7 @@ function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]
   }, []);
   return (
     <div className="mx-auto max-w-4xl p-5 md:p-10">
-      <PageHeader title="Game review" subtitle={
-          guest
-            ? "Your first review is free, without an account. Stockfish checks every move right here in your browser."
-            : "Stockfish checks every move. Then ask why about any of them."
-        }
-      />
+      <PageHeader title="Game review" subtitle="Stockfish checks every move. Then ask why about any of them." />
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card className="p-5">
@@ -794,8 +786,9 @@ function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]
             </div>
           ) : (
             <div className="mt-3 -mx-2 max-h-[340px] divide-y divide-line overflow-y-auto">
-              {games.slice(0, 30).map((g) => (
-                <Link key={g.id} href={`/review?game=${g.id}`} className="flex items-center gap-3 px-2 py-2.5 hover:bg-surface-2">
+              {listed.map((g) => (
+                <div key={g.id} className="flex items-center hover:bg-surface-2">
+                <Link href={`/review?game=${g.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5">
                   <span
                     className={`grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${
                       g.result === "win" ? "bg-success/15 text-success" : g.result === "loss" ? "bg-danger/15 text-danger" : "bg-surface-3 text-muted"
@@ -815,6 +808,8 @@ function Picker({ guest, games, onImport }: { guest: boolean; games: SavedGame[]
                   </span>
                   {acc(g) !== null && <span className="text-sm font-semibold tabular text-accent">{acc(g)}</span>}
                 </Link>
+                <PinButton pinned={showcase.games.includes(g.id)} full={showcase.games.length >= MAX_PINS} what="this game" onToggle={() => togglePin("games", g.id)} />
+                </div>
               ))}
             </div>
           )}

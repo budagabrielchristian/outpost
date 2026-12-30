@@ -9,6 +9,7 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
+  Route,
   Check,
   ClipboardList,
   FileText,
@@ -199,6 +200,7 @@ function MiniKnight() {
 type Feature = { icon: React.ElementType; title: string; text: string };
 
 const STUDENT_FEATURES: Feature[] = [
+  { icon: Route, title: "Your road", text: "Short lessons from your level up, with stops made from your own mistakes. It is on your home page." },
   { icon: Bot, title: "Play the bots", text: "Nine opponents from 400 to 3000, each with a style. Your rating moves after every rated game." },
   { icon: PuzzleIcon, title: "Puzzles", text: "Real positions matched to your level, by theme, or as a streak run." },
   { icon: BookOpen, title: "Openings", text: "Build a repertoire and drill it with spaced repetition until it sticks." },

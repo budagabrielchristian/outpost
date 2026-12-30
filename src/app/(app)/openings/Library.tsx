@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Input } from "@/components/ui";
 import { GUIDES, lineText, type GuideCard } from "@/lib/guides";
+import { PinButton } from "@/components/profile/PinButton";
+import { MAX_PINS, useShowcase } from "@/lib/data/showcase";
 import type { LessonLog } from "@/lib/data/repertoire";
 
 const GROUPS: { id: string; title: string; has: (g: GuideCard) => boolean }[] = [
@@ -19,6 +21,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 
 /** Every opening with a guide, grouped by when you get to play it. */
 export function Library({ log }: { log: LessonLog }) {
+  const { showcase, toggle: togglePin } = useShowcase();
   const [query, setQuery] = useState("");
   const [style, setStyle] = useState<Style>("all");
   const [level, setLevel] = useState<Level>("all");
@@ -41,7 +44,7 @@ export function Library({ log }: { log: LessonLog }) {
 
       {!shown.length && <p className="mt-10 text-muted">Nothing matches. Try another name, or look for it in Explore, which knows over 3,000 named lines.</p>}
 
-      {GROUPS.map((group) => {
+      {[{ id: "pinned", title: "Pinned", has: (g: GuideCard) => showcase.openings.includes(g.slug) }, ...GROUPS].map((group) => {
         const list = shown.filter(group.has);
         if (!list.length) return null;
         return (
@@ -54,7 +57,8 @@ export function Library({ log }: { log: LessonLog }) {
                 const done = log[g.slug]?.length ?? 0;
                 const total = g.lessons + g.traps;
                 return (
-                  <Link key={g.slug} href={`/openings?open=${g.slug}`} className="block border-b border-line py-3.5 transition-colors hover:border-accent">
+                  <div key={g.slug} className="flex items-start border-b border-line transition-colors hover:border-accent">
+                  <Link href={`/openings?open=${g.slug}`} className="block min-w-0 flex-1 py-3.5">
                     <span className="stretch-hover display block text-[26px]">{g.name}</span>
                     <span className="mt-1.5 block truncate text-sm text-muted">{lineText(g.moves.split(" "))}</span>
                     <span className="mt-1 flex items-center gap-1.5 text-xs text-faint">
@@ -62,6 +66,8 @@ export function Library({ log }: { log: LessonLog }) {
                       {done ? `${done} of ${total} learned` : `${g.style === "sharp" ? "Sharp" : "Solid"}, ${g.from ? `from ${g.from}` : "any level"}`}
                     </span>
                   </Link>
+                  <PinButton className="mt-3" pinned={showcase.openings.includes(g.slug)} full={showcase.openings.length >= MAX_PINS} what={g.name} onToggle={() => togglePin("openings", g.slug)} />
+                  </div>
                 );
               })}
             </div>

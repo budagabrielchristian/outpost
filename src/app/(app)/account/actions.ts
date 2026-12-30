@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { BAD_WORDS_ERROR, hasBadWords } from "@/lib/text-filter";
+import { parsePreset } from "@/lib/preset-avatar";
 import type { FormState } from "@/app/(auth)/actions";
 
 async function authed() {
@@ -17,6 +19,7 @@ async function authed() {
 export async function updateName(_: FormState, formData: FormData): Promise<FormState> {
   const name = String(formData.get("name") ?? "").trim();
   if (!name || name.length > 40) return { error: "Use 1 to 40 characters." };
+  if (hasBadWords(name)) return { error: BAD_WORDS_ERROR };
   const { supabase, user } = await authed();
   const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", user.id);
   if (error) return { error: error.message };
@@ -63,6 +66,7 @@ export async function updateProfile(_: FormState, formData: FormData): Promise<F
   if (!name || name.length > 40) return { error: "Your name needs 1 to 40 characters." };
   if (!USERNAME.test(username)) return { error: "Usernames use 3 to 20 lowercase letters, numbers or _." };
   if (bio.length > 280) return { error: "Keep your bio under 280 characters." };
+  if (hasBadWords(name) || hasBadWords(username.replace(/_/g, " ")) || hasBadWords(bio)) return { error: BAD_WORDS_ERROR };
   const { supabase, user } = await authed();
   const { error } = await supabase
     .from("profiles")
@@ -77,7 +81,7 @@ export async function updateProfile(_: FormState, formData: FormData): Promise<F
 export async function setAvatar(url: string | null): Promise<FormState> {
   const { supabase, user } = await authed();
   const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${user.id}/`;
-  if (url !== null && (!url.startsWith(base) || url.length > 500)) return { error: "That picture didn't upload correctly." };
+  if (url !== null && !parsePreset(url) && (!url.startsWith(base) || url.length > 500)) return { error: "That picture didn't upload correctly." };
   const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
   if (error) return { error: error.message };
   revalidatePath("/", "layout");

@@ -18,15 +18,21 @@ export function useSolver({
   fen: startFen,
   setup,
   line,
+  also,
   judge,
   onDone,
+  onWrong,
 }: {
   fen: string;
   setup?: string;
   line: string[];
+  /** First moves that are just as right as the one in `line`. */
+  also?: string[];
   judge?: (uci: string) => Promise<boolean>;
   /** Called once, when it is solved or the solution was shown. True: solved without a wrong try. */
   onDone: (clean: boolean) => void;
+  /** Called on every wrong try. */
+  onWrong?: () => void;
 }) {
   const { settings } = useSettings();
   const [moves, setMoves] = useState<string[]>([]);
@@ -82,6 +88,7 @@ export function useSolver({
     clean.current = false;
     sound("illegal");
     setStatus("wrong");
+    onWrong?.();
   }
 
   function solved() {
@@ -103,6 +110,10 @@ export function useSolver({
     const uci = played.from + played.to + (played.promotion ?? "");
     const at = moves.length;
     if (uci !== whole[at] && !c.isCheckmate()) {
+      if (at === (setup ? 1 : 0) && also?.includes(uci)) {
+        setMoves([...moves, uci]);
+        return solved();
+      }
       if (!judge) return wrong();
       const before = moves;
       setMoves([...moves, uci]);

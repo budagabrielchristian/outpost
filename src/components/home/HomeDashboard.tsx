@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, BookOpen, Bot, Check, ClipboardList, GraduationCap, NotebookPen, Puzzle } from "lucide-react";
-import { dayKey, doneToday, streakNow } from "@/lib/daily";
+import { dayKey, doneToday } from "@/lib/daily";
 import { fmtLessonDate, type Lesson } from "@/lib/lessons";
 import { Card, IconTile } from "@/components/ui";
 import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { useSession } from "@/lib/data/session";
+import { Road, RoadNow } from "@/components/learn/Road";
+import { useLearn } from "@/lib/data/useLearn";
 import { useDaily } from "@/lib/data/useDaily";
 import { useStrengths } from "@/lib/data/useStrengths";
 import { useRatings, weeklyXpLocal } from "@/lib/data/progress";
@@ -37,6 +39,7 @@ export function HomeDashboard() {
   const [ratings, , , shown] = useRatings();
   const [reps, setReps] = useRepertoires();
   const [srs] = useSrs();
+  const road = useLearn();
   const xp = useSyncExternalStore(
     subscribeXp,
     () => (userId === undefined ? 0 : weeklyXpLocal(userId ?? "guest")),
@@ -106,30 +109,7 @@ export function HomeDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="grid lg:grid-cols-[3fr_2fr]">
-        <Today />
-        <nav className="flex flex-col border border-line bg-surface" aria-label="Training">
-          {[
-            { href: "/play", label: "Play" },
-            { href: "/puzzles", label: "Puzzles" },
-            { href: "/openings", label: "Openings" },
-            { href: "/analysis", label: "Analysis" },
-          ].map((l) => (
-            <Link key={l.href} href={l.href} className="display flex flex-1 items-center justify-between border-line px-6 py-4 text-4xl not-first:border-t transition-colors hover:bg-surface-2 hover:text-accent">
-              <span className="stretch-hover">{l.label}</span> <ArrowRight size={20} />
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      <TrainNext />
-
-      <div className="grid grid-cols-2 border-t border-l border-line md:grid-cols-4">
-        <Stat href="/play" label="Bot rating" value={ratings.bots.r} provisional={ratings.bots.rd > 110} />
-        <Stat href="/puzzles" label="Puzzle rating" value={ratings.puzzles.r} provisional={ratings.puzzles.rd > 110} />
-        <Stat href="/leagues" label="XP this week" value={xp} />
-        <Stat href="/openings?tab=drill" label="Opening lines due" value={due} />
-      </div>
+      <RoadNow road={road} />
 
       {lesson && <LessonCard lesson={lesson} />}
 
@@ -175,6 +155,23 @@ export function HomeDashboard() {
           </div>
         </Card>
       )}
+
+      <div className="grid gap-x-12 gap-y-8 pt-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="space-y-6 lg:order-2">
+          <Today />
+          <TrainNext />
+          <div className="grid grid-cols-2 border-t border-l border-line">
+            <Stat href="/play" label="Bot rating" value={ratings.bots.r} provisional={ratings.bots.rd > 110} />
+            <Stat href="/puzzles" label="Puzzle rating" value={ratings.puzzles.r} provisional={ratings.puzzles.rd > 110} />
+            <Stat href="/leagues" label="XP this week" value={xp} />
+            <Stat href="/openings?tab=drill" label="Opening lines due" value={due} />
+          </div>
+        </div>
+        <section>
+          <h2 className="mb-4 text-2xl font-bold">Your road</h2>
+          <Road road={road} />
+        </section>
+      </div>
     </div>
   );
 }
@@ -211,36 +208,34 @@ function LessonCard({ lesson }: { lesson: Pick<Lesson, "id" | "scheduled_at" | "
   );
 }
 
-/** Today's five positions: the first thing to do here. */
+/** Today's five positions. */
 function Today() {
   const [daily, , , shown] = useDaily();
   const [today] = useState(() => dayKey());
   if (!shown) return <div className="skeleton min-h-64" aria-busy />;
   const done = doneToday(daily, today);
   const started = daily.date === today && daily.results.length > 0;
-  const streak = streakNow(daily, today);
   const left = daily.items.length - daily.results.length;
   return (
-    <section key={done ? "done" : "open"} className="slab on-amber flex min-h-64 flex-col items-start bg-accent p-6 text-accent-ink md:p-8">
-      <h2 className="display text-5xl md:text-7xl">{done ? "Done for today" : "Five minutes a day"}</h2>
-      <p className="mt-3 max-w-md font-medium">
+    <section key={done ? "done" : "open"} className="flex flex-col items-start border border-line bg-surface p-6">
+      <h2 className="display text-4xl">{done ? "Done for today" : "Five minutes a day"}</h2>
+      <p className="mt-3 text-sm text-muted">
         {done
           ? `${daily.results.filter(Boolean).length} of ${daily.items.length} on the first try. Five new positions tomorrow.`
           : started
             ? `${left} ${left === 1 ? "position" : "positions"} to go.`
             : "Five positions from your homework, your own mistakes and what you find hardest."}
       </p>
-      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6">
+      <div className="mt-5">
         {done ? (
-          <Link href="/play" className="btn btn-ink inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold">
+          <Link href="/play" className="btn btn-secondary inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold">
             Play a bot <ArrowRight size={16} />
           </Link>
         ) : (
-          <Link href="/today" className="btn btn-ink inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold">
+          <Link href="/today" className="btn btn-secondary inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold">
             {started ? "Carry on" : "Start"} <ArrowRight size={16} />
           </Link>
         )}
-        {streak > 0 && <p className="text-sm font-semibold">{streak === 1 ? "1 day so far" : `${streak} days in a row`}</p>}
       </div>
     </section>
   );

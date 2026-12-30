@@ -1,1 +1,1 @@
-Boardside: your chess coach, between lessons.
+Boardside: learn chess one lesson at a time.

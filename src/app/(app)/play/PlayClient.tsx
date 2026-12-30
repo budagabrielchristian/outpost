@@ -5,7 +5,7 @@ import { startTransition, useCallback, useEffect, useId, useRef, useState, ViewT
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Chess, DEFAULT_POSITION, type Square } from "chess.js";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crosshair, Eye, Flag, Handshake, Lightbulb, Lock, RefreshCcw, Swords, Trophy, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crosshair, Eye, Flag, Handshake, Lightbulb, Lock, Pause, Play, RefreshCcw, Swords, Trophy, Undo2 } from "lucide-react";
 import { Board, type Arrow, type BoardMove } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
 import { BotAvatar, Clock, PlayerBar, material } from "@/components/play/parts";
@@ -16,13 +16,13 @@ import { isBotId, levelBotId } from "@/lib/engine/bot-data";
 import { DIVISIONS, LEAGUE_TC, leaguePoints, rivalsFor, useBotLeague, type Rival } from "@/lib/league";
 import { getEngine } from "@/lib/engine/engine";
 import { loadBook } from "@/lib/openings";
+import { useAutoplay } from "@/lib/chess/useAutoplay";
 import { useGame } from "@/lib/chess/useGame";
 import { useBroadcastBotGame } from "@/lib/bot-live";
 import type { LessonBotGame } from "@/lib/lesson-board";
 import { useClock } from "@/lib/chess/useClock";
 import { useRatings, useAddXp, XP } from "@/lib/data/progress";
 import { newGameId, useGames } from "@/lib/data/games";
-import { useFreeReview } from "@/lib/data/free-review";
 import { useSession } from "@/lib/data/session";
 import { formatRating, updateRating } from "@/lib/rating";
 import { useSettings } from "@/lib/settings";
@@ -85,7 +85,7 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
   const [modeChoice, setMode] = useState<"rated" | "training">(lesson ? "training" : "rated");
   const [userColor, setUserColor] = useState<"w" | "b">(lesson?.color ?? "w");
   const [thinking, setThinking] = useState(false);
-  const [premove, setPremove] = useState<BoardMove | null>(null);
+  const [premoves, setPremoves] = useState<BoardMove[]>([]);
   const [hint, setHint] = useState<Arrow[]>([]);
   const [speech, setSpeech] = useState<string>("");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -122,7 +122,7 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
       finishedRef.current = true;
       token.current++;
       setThinking(false);
-      setPremove(null);
+      setPremoves([]);
       clockRef.current?.stop();
       getEngine("play").cancelAll();
       sound("end");
@@ -222,7 +222,7 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
     finishedRef.current = false;
     setUserColor(color);
     setOutcome(null);
-    setPremove(null);
+    setPremoves([]);
     setHint([]);
     setThinking(false);
     setSpeech(bot.greeting);
@@ -295,13 +295,14 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, game.lastFen, botColor]);
 
-  // Play a queued premove as soon as it's our turn.
+  // Play the next queued premove as soon as it's our turn.
   useEffect(() => {
-    if (phase !== "playing" || game.end || turn !== userColor || !premove) return;
-    const pm = premove;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- consume the premove
-    setPremove(null);
+    if (phase !== "playing" || game.end || turn !== userColor || !premoves.length) return;
+    const [pm, ...rest] = premoves;
     const legal = new Chess(game.lastFen).moves({ verbose: true }).some((m) => m.from === pm.from && m.to === pm.to);
+    // One that no longer works cancels everything queued behind it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- consume the premove
+    setPremoves(legal ? rest : []);
     if (legal) {
       game.move(pm, { atEnd: true });
       clock.press(userColor);
@@ -323,12 +324,14 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
     if (played) clock.press(userColor);
   }
 
+  const queuePremove = (m: BoardMove | null) => setPremoves((q) => (m ? [...q, m] : []));
+
   function takeback() {
     if (mode !== "training" || phase !== "playing" || plies === 0) return;
     token.current++;
     getEngine("play").cancelAll();
     setThinking(false);
-    setPremove(null);
+    setPremoves([]);
     setHint([]);
     const n = turn === userColor ? 2 : 1;
     const remaining = plies - n;
@@ -369,6 +372,7 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
   /* ───────────── keyboard ───────────── */
 
   const { goTo, ply } = game;
+  const auto = useAutoplay(ply, game.moves.length, goTo);
   useEffect(() => {
     if (phase === "setup") return;
     function onKey(e: KeyboardEvent) {
@@ -464,8 +468,8 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
           movable={phase === "playing" && game.atEnd ? userColor : "none"}
           lastMove={game.lastMove}
           onMove={onUserMove}
-          premove={premove}
-          onPremove={phase === "playing" && game.atEnd ? setPremove : undefined}
+          premoves={premoves}
+          onPremove={phase === "playing" && game.atEnd ? queuePremove : undefined}
           shapes={game.atEnd ? hint : []}
         />
         {bottomBar}
@@ -505,10 +509,15 @@ export function PlayClient({ lesson }: { lesson?: LessonBotGame } = {}) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-1 border-t border-line p-2">
+        <div className={`grid gap-1 border-t border-line p-2 ${phase === "over" ? "grid-cols-3" : "grid-cols-2"}`}>
           <NavBtn label="Previous" onClick={() => game.goTo(game.ply - 1)} disabled={game.ply === 0}>
             <ChevronLeft size={18} />
           </NavBtn>
+          {phase === "over" && (
+            <NavBtn label={auto.playing ? "Pause" : "Play the game"} onClick={auto.toggle} disabled={!game.moves.length}>
+              {auto.playing ? <Pause size={18} className="text-accent" /> : <Play size={18} />}
+            </NavBtn>
+          )}
           <NavBtn label="Next" onClick={() => game.goTo(game.ply + 1)} disabled={game.atEnd}>
             <ChevronRight size={18} />
           </NavBtn>
@@ -887,8 +896,6 @@ function ResultModal({
   onRematch: () => void;
   onNew: () => void;
 }) {
-  const [free] = useFreeReview();
-  const freeUsed = !!free;
   const delta = outcome.ratingAfter - outcome.ratingBefore;
   const won = outcome.result === "win";
   const title = outcome.result === "win" ? "You won" : outcome.result === "loss" ? `${bot.name} won` : "Draw";
@@ -956,10 +963,10 @@ function ResultModal({
             </>
           ) : (
             <Link href={`/review?game=${outcome.gameId}`} className={buttonClass(placement || outcome.leaguePoints !== undefined ? "secondary" : "primary", "lg")}>
-              {guest && freeUsed && <Lock size={15} />} Review game
+              {guest && <Lock size={15} />} Review game
             </Link>
           )}
-          {guest && <p className="-mt-0.5 text-center text-xs text-muted">{freeUsed ? "Reviewing it needs a free account. This game is kept and comes with you." : "Your first review is free, without an account."}</p>}
+          {guest && <p className="-mt-0.5 text-center text-xs text-muted">Reviewing it needs a free account. This game is kept and comes with you.</p>}
           <div className={`grid grid-cols-2 gap-2 ${lesson ? "hidden" : ""}`}>
             <Button onClick={onRematch}>
               <RefreshCcw size={15} /> Rematch

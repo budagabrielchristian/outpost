@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_POSITION } from "chess.js";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { Board } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
 import { Button, Card } from "@/components/ui";
 import { moveText, replay, type ModelGame } from "@/lib/guides";
 import { playSound } from "@/lib/sounds";
+import { useAutoplay } from "@/lib/chess/useAutoplay";
 import { useSettings } from "@/lib/settings";
 
 /** A whole game from this opening, with a few notes at the moments that matter. */
@@ -30,6 +31,8 @@ export function ModelGameView({ game, side, from }: { game: ModelGame; side: "w"
     },
     [played, ply, settings.sound, settings.volume],
   );
+
+  const auto = useAutoplay(ply, played.length, go);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -79,6 +82,9 @@ export function ModelGameView({ game, side, from }: { game: ModelGame; side: "w"
         <div className="flex gap-2 border-line p-3 max-lg:order-first max-lg:border-b lg:border-t">
           <Button onClick={() => go(ply - 1)} disabled={!ply} aria-label="Back">
             <ArrowLeft size={16} />
+          </Button>
+          <Button onClick={auto.toggle} aria-label={auto.playing ? "Pause" : "Play the game"}>
+            {auto.playing ? <Pause size={16} /> : <Play size={16} />}
           </Button>
           <Button onClick={() => go(ply + 1)} disabled={ply === played.length} aria-label="Next move">
             <ArrowRight size={16} />

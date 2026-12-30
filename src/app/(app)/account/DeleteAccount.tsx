@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Loader2, Trash2 } from "lucide-react";
-import { Button, Card, Input } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import { useSession } from "@/lib/data/session";
 import { deleteAccount } from "./actions";
 
@@ -28,42 +28,47 @@ export function DeleteAccount({ role }: { role: "student" | "coach" }) {
     });
 
   return (
-    <Card className="border-danger/20 p-6">
-      <h2 className="font-semibold">Delete account</h2>
-      <p className="mt-1 text-sm text-muted">
-        Removes your profile, games, ratings, league, lessons and picture for good.
-        {role === "coach" ? " Your students stay, but they'll no longer have a coach." : ""} This can&apos;t be undone.
-      </p>
-      <AnimatePresence initial={false}>
-        {open ? (
-          <motion.div key="confirm" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <label className="mt-4 block text-sm text-muted">
-              Type <span className="font-mono font-semibold text-text">DELETE</span> to confirm
-              <Input value={text} onChange={(e) => setText(e.target.value)} className="mt-1.5 font-mono" autoComplete="off" />
-            </label>
-            {error && <p className="mt-2 text-sm text-danger">{error}</p>}
-            <div className="mt-3 flex gap-2">
-              <Button type="button" variant="ghost" onClick={() => (setOpen(false), setText(""))} disabled={pending}>
-                Cancel
-              </Button>
-              <button
-                type="button"
-                onClick={go}
-                disabled={text !== "DELETE" || pending}
-                className="btn inline-flex items-center gap-2 rounded-md bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity disabled:opacity-40"
-              >
-                {pending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Delete my account
+    <section className="mt-12 border-2 border-[#C8322B] bg-[#C8322B]/10" aria-labelledby="danger">
+      <h2 id="danger" className="display bg-[#C8322B] px-6 py-3 text-3xl text-white">
+        Danger zone
+      </h2>
+      <div className="p-6">
+        <h3 className="font-semibold text-danger">Delete account</h3>
+        <p className="mt-1 text-sm leading-relaxed">
+          Removes your profile, games, ratings, league, lessons and picture for good.
+          {role === "coach" ? " Your students stay, but they'll no longer have a coach." : ""} This can&apos;t be undone.
+        </p>
+        <AnimatePresence initial={false}>
+          {open ? (
+            <motion.div key="confirm" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+              <label className="mt-4 block text-sm text-muted">
+                Type <span className="font-mono font-semibold text-text">DELETE</span> to confirm
+                <Input value={text} onChange={(e) => setText(e.target.value)} className="mt-1.5 font-mono" autoComplete="off" />
+              </label>
+              {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+              <div className="mt-3 flex gap-2">
+                <Button type="button" variant="ghost" onClick={() => (setOpen(false), setText(""))} disabled={pending}>
+                  Cancel
+                </Button>
+                <button
+                  type="button"
+                  onClick={go}
+                  disabled={text !== "DELETE" || pending}
+                  className="btn inline-flex items-center gap-2 h-10 bg-[#C8322B] px-4 text-sm font-semibold text-white transition-opacity disabled:opacity-40"
+                >
+                  {pending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Delete forever
+                </button>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div key="open" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <button type="button" className="btn mt-4 inline-flex h-10 items-center gap-2 bg-[#C8322B] px-4 text-sm font-semibold text-white hover:opacity-90" onClick={() => setOpen(true)}>
+                <Trash2 size={14} /> Delete my account
               </button>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div key="open" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <Button type="button" variant="ghost" size="sm" className="mt-4 text-danger" onClick={() => setOpen(true)}>
-              <Trash2 size={14} /> Delete my account…
-            </Button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </section>
   );
 }

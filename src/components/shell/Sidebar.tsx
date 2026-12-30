@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -14,6 +15,7 @@ import {
   GraduationCap,
   Home,
   Radio,
+  Route,
   Trophy,
   LogIn,
   Microscope,
@@ -26,7 +28,11 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { parsePreset } from "@/lib/preset-avatar";
 import { Logo, LogoMark } from "./Logo";
+
+// The piece drawings come with the board code, so they only load for people who picked one.
+const PieceAvatar = dynamic(() => import("@/components/profile/PieceAvatar"));
 
 type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean };
 
@@ -53,7 +59,7 @@ type Props = {
 };
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  return href === "/" ? pathname === "/" || pathname.startsWith("/learn") : pathname === href || pathname.startsWith(href + "/");
 }
 
 export function Sidebar(props: Props) {
@@ -62,7 +68,8 @@ export function Sidebar(props: Props) {
 
 /** The sidebar without reading the URL (used as the loading placeholder, which must prerender). */
 export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathname: string }) {
-  const items: NavItem[] = [...MAIN];
+  // Guests get the landing page at "/", so their first page is the road.
+  const items: NavItem[] = viewer ? [...MAIN] : [{ href: "/learn", label: "Learn", icon: Route }, ...MAIN.slice(1)];
   if (viewer?.role === "coach") items.push({ href: "/students", label: "Students", icon: Users });
   if (viewer) items.push({ href: "/lessons", label: "Lessons", icon: GraduationCap });
   if (viewer?.admin) items.push({ href: "/admin", label: "Admin", icon: BarChart3 });
@@ -70,22 +77,22 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="bg-bg sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 md:flex">
-        <Link href="/" className="mb-8 px-3 transition-opacity hover:opacity-80">
+      <aside className="bg-bg sticky top-0 z-20 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 short:py-3 md:flex">
+        <Link href="/" className="mb-8 shrink-0 px-3 transition-opacity short:mb-4 hover:opacity-80">
           <Logo />
         </Link>
 
-        <nav className="flex flex-col gap-0.5">
+        <nav className="-mx-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 [scrollbar-width:none]!">
           {items.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
-          <span className="my-3 border-t border-line" />
+          <span className="my-3 border-t border-line short:my-1.5" />
           {MORE.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
         </nav>
 
-        <div className="mt-auto flex flex-col gap-0.5">
+        <div className="flex shrink-0 flex-col gap-0.5 pt-2">
           <NavLink
             item={{ href: "/settings", label: "Settings", icon: Settings }}
             active={isActive(pathname, "/settings")}
@@ -122,7 +129,7 @@ export function SidebarView({ viewer, authEnabled, pathname }: Props & { pathnam
               </div>
             )
           )}
-          <p className="mt-3 px-3 text-[11px] text-faint">
+          <p className="mt-3 px-3 text-[11px] text-faint short:mt-2">
             <Link href="/privacy" className="hover:text-muted">
               Privacy
             </Link>
@@ -293,7 +300,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       prefetch={near || undefined}
       onPointerEnter={() => setNear(true)}
       onFocus={() => setNear(true)}
-      className={`group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-200 ${
+      className={`group relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-sm short:py-[5px] transition-colors duration-200 ${
         active ? "font-medium text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
       }`}
     >
@@ -327,7 +334,16 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 export function Avatar({ name, size = 30, src }: { name: string; size?: number; src?: string | null }) {
-  if (src)
+  const preset = parsePreset(src);
+  if (preset)
+    return (
+      <span role="img" aria-label={name} className="grid shrink-0 place-items-center overflow-hidden rounded-md border border-line" style={{ width: size, height: size, background: preset.hex }}>
+        <span className="block" style={{ width: size * 0.82, height: size * 0.82 }}>
+          <PieceAvatar code={preset.code} />
+        </span>
+      </span>
+    );
+  if (src && !src.startsWith("preset:"))
     return (
       // eslint-disable-next-line @next/next/no-img-element -- user pictures come from Supabase Storage
       <img

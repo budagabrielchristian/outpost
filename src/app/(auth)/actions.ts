@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
+import { BAD_WORDS_ERROR, hasBadWords } from "@/lib/text-filter";
+
 export type FormState = { error?: string; message?: string } | undefined;
 
 /** Only allow redirects to paths on this site. */
@@ -32,6 +34,7 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   const password = String(formData.get("password") ?? "");
   if (!name) return { error: "Enter your name." };
   if (name.length > 40) return { error: "Keep your name under 40 characters." };
+  if (hasBadWords(name)) return { error: BAD_WORDS_ERROR };
   if (!email) return { error: "Enter your email." };
   if (password.length < 8) return { error: "Use at least 8 characters for your password." };
 

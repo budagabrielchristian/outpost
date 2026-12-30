@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
+import { setSoundStyle, type SoundStyle } from "@/lib/sounds";
 
 export type Theme = "dark" | "light";
 export type AnimationSpeed = "off" | "fast" | "normal" | "slow";
@@ -11,6 +12,7 @@ export type Settings = {
   boardTheme: string;
   sound: boolean;
   volume: number; // 0..1
+  soundStyle: SoundStyle;
   showCoordinates: boolean;
   showLegalMoves: boolean;
   animationSpeed: AnimationSpeed;
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   boardTheme: "ember",
   sound: true,
   volume: 0.7,
+  soundStyle: "felt",
   showCoordinates: true,
   showLegalMoves: true,
   animationSpeed: "normal",
@@ -66,6 +69,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme]);
+
+  useEffect(() => setSoundStyle(settings.soundStyle), [settings.soundStyle]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     const root = document.documentElement;

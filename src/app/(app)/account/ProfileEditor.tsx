@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Check, ExternalLink, Link2, Loader2, Trash2 } from "lucide-react";
+import { Camera, Check, Crown, ExternalLink, Link2, Loader2, Trash2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { Avatar } from "@/components/shell/Sidebar";
 import { useSession } from "@/lib/data/session";
 import type { FormState } from "@/app/(auth)/actions";
 import { setAvatar, updateProfile } from "./actions";
 import { AvatarCropper } from "./AvatarCropper";
+import { PresetPicker } from "./PresetPicker";
 import { keepForm } from "@/lib/keep-form";
 
 type Props = {
@@ -31,6 +32,7 @@ export function ProfileEditor(p: Props) {
   const [handle, setHandle] = useState(p.username);
   const [copied, setCopied] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const [picked, setPicked] = useState<File | null>(null);
 
   const clearOld = async (keep?: string) => {
@@ -65,6 +67,16 @@ export function ProfileEditor(p: Props) {
       } catch (e) {
         setPic({ error: e instanceof Error ? e.message : "Upload failed." });
       }
+    });
+
+  const savePreset = (url: string) =>
+    startUpload(async () => {
+      const res = await setAvatar(url);
+      setPic(res);
+      if (res?.error) return;
+      setAvatarUrl(url);
+      setChoosing(false);
+      void clearOld();
     });
 
   const remove = () =>
@@ -117,7 +129,10 @@ export function ProfileEditor(p: Props) {
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Button type="button" size="sm" variant="ghost" onClick={() => fileRef.current?.click()} disabled={uploading}>
-              <Camera size={14} /> {avatar ? "Change picture" : "Add a picture"}
+              <Camera size={14} /> Upload a picture
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setChoosing((v) => !v)} aria-expanded={choosing} disabled={uploading}>
+              <Crown size={14} /> Choose a piece
             </Button>
             {avatar && (
               <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={uploading}>
@@ -127,6 +142,7 @@ export function ProfileEditor(p: Props) {
           </div>
         </div>
       </div>
+      {choosing && <PresetPicker current={avatar} busy={uploading} onSave={savePreset} onClose={() => setChoosing(false)} />}
       {pic && <p className={`mt-3 text-sm ${pic.error ? "text-danger" : "text-success"}`}>{pic.error ?? pic.message}</p>}
 
       <form action={action} onSubmit={keepForm(action)} className="mt-6 space-y-4">

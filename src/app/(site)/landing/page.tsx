@@ -7,17 +7,19 @@ import { InView } from "@/components/fx/InView";
 import { Logo } from "@/components/shell/Logo";
 import { BOTS } from "@/lib/engine/bot-data";
 import { EXAMPLE_OPENINGS, EXAMPLE_PHASES, EXAMPLE_THEMES, EXAMPLE_USUAL } from "./example";
+import { CHAPTERS } from "@/lib/learn-index";
 import { MateInTwo } from "./MateInTwo";
 
 // Guests see this page at "/" (see proxy.ts). Signed-in players get their Home there.
 export const metadata: Metadata = {
-  title: { absolute: "Boardside: your chess coach, between lessons" },
-  description: "Review a game free, ask why a move was wrong, and train five minutes a day. When you want a real coach, find one here.",
+  title: { absolute: "Boardside: learn chess one lesson at a time" },
+  description: "Short chess lessons on a real board, from the first move up. Your own mistakes become lessons, and you can add a real coach when you want one.",
   alternates: { canonical: "/" },
 };
 
 const COACH = { href: "/signup?as=coach", label: "Sign up as a coach" };
-const REVIEW = { href: "/review", label: "Review a game free" };
+const LEARN = { href: "/learn", label: "Start learning" };
+const START = { href: "/signup", label: "Create a free account" };
 const wrap = "mx-auto max-w-[1400px] px-5 md:px-10";
 
 // The Opera Game (Morphy, Paris 1858) after 9...b5.
@@ -43,8 +45,8 @@ export default function Landing() {
           <Link href="/login" className="btn btn-ghost inline-flex h-10 items-center px-3">
             Sign in
           </Link>
-          <Link href={REVIEW.href} className="btn btn-primary hidden h-10 items-center px-4 whitespace-nowrap md:inline-flex">
-            {REVIEW.label}
+          <Link href={START.href} className="btn btn-primary hidden h-10 items-center px-4 whitespace-nowrap md:inline-flex">
+            {START.label}
           </Link>
         </nav>
       </header>
@@ -53,13 +55,13 @@ export default function Landing() {
         <section className="on-amber bg-accent text-accent-ink">
           <div className={`${wrap} grid items-center gap-10 py-10 md:min-h-[min(calc(100dvh-4rem),60rem)] md:grid-cols-[3fr_2fr] md:gap-14 md:py-12`}>
             <div>
-              <h1 className="text-[clamp(3.6rem,7.9vw,8.4rem)]">Your coach, between lessons</h1>
+              <h1 className="text-[clamp(3.6rem,7.9vw,8.4rem)]">Learn chess one lesson at a time</h1>
               <p className="mt-6 max-w-lg text-lg font-medium md:text-xl">
-                Review a game, ask why a move was wrong, and train on your own mistakes. Add a real coach when you want one.
+                Start from your first move or from your level. Your own mistakes become lessons. Add a real coach when you want one.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href={REVIEW.href} className="btn btn-ink inline-flex h-13 items-center px-6 font-semibold whitespace-nowrap">
-                  {REVIEW.label}
+                <Link href={LEARN.href} className="btn btn-ink inline-flex h-13 items-center px-6 font-semibold whitespace-nowrap">
+                  {LEARN.label}
                 </Link>
                 <Link href={COACH.href} className="btn btn-ink-line inline-flex h-13 items-center px-6 font-semibold whitespace-nowrap">
                   {COACH.label}
@@ -73,6 +75,24 @@ export default function Landing() {
         </section>
 
         <section className={`${wrap} py-20 md:py-28`}>
+          <h2 className="display text-5xl md:text-8xl">Climb the road</h2>
+          <p className="mt-5 max-w-xl text-lg text-muted">
+            Twelve chapters of short lessons. Start at zero, or take a level test and skip what you know. Every chapter has stops made only from what you got wrong.
+          </p>
+          <ol className="mt-12 border-b border-line md:columns-2 md:gap-14 md:border-b-0">
+            {CHAPTERS.map((c) => (
+              <li key={c.id} className="flex break-inside-avoid items-baseline gap-5 border-t border-line py-4">
+                <span className="display w-16 shrink-0 text-3xl text-muted tabular md:text-4xl">{c.elo}</span>
+                <span className="display text-3xl md:text-4xl">{c.title}</span>
+              </li>
+            ))}
+          </ol>
+          <Link href={LEARN.href} className="btn btn-secondary mt-10 inline-flex h-13 items-center px-6 font-semibold whitespace-nowrap">
+            See the road
+          </Link>
+        </section>
+
+        <section className={`${wrap} pb-20 md:pb-28`}>
           <h2 className="display text-5xl md:text-8xl">Ask why</h2>
           <p className="mt-5 max-w-xl text-lg text-muted">
             Stockfish finds the mistake. Then ask about it in your own words, in any language, and keep asking until it makes sense.

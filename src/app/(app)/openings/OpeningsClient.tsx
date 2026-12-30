@@ -37,6 +37,7 @@ import { MoveStats, StatsCredit, useStats } from "./MoveStats";
 import { OpeningGuidePanel } from "./OpeningGuide";
 import { GuideLink, Study } from "./Study";
 import { Tabs } from "./Tabs";
+import { AccountOnly } from "@/components/guest/AccountGate";
 import { YourGames } from "./YourGames";
 
 type Book = Awaited<ReturnType<typeof loadBook>>;
@@ -84,7 +85,13 @@ export function OpeningsClient() {
       {tab === "library" ? (
         <Library log={log} />
       ) : tab === "mine" ? (
-        <YourGames stats={stats} />
+        <AccountOnly
+          inline
+          title="Compare your games with a free account"
+          text="See where you leave what masters play, and whether it cost you anything. Games you already played in this browser move to your account when you sign up."
+        >
+          <YourGames stats={stats} />
+        </AccountOnly>
       ) : !book ? (
         waiting
       ) : tab === "explore" ? (

@@ -142,6 +142,11 @@ export function buildDaily(input: {
   return { ...state, date: today, items, results: [], homework };
 }
 
+/** Any training counts for the day: a lesson on the road moves the same streak. */
+export function keepStreak(d: Daily, today = dayKey()): Daily {
+  return d.last === today ? d : { ...d, streak: d.last === dayBefore(today) ? d.streak + 1 : 1, last: today };
+}
+
 /** Records one finished item. The last one of the day moves the streak. */
 export function finishItem(d: Daily, solved: boolean): Daily {
   const item = d.items[d.results.length];
@@ -152,9 +157,5 @@ export function finishItem(d: Daily, solved: boolean): Daily {
     next.homework = { ...d.homework, [item.assignment]: [...new Set([...(d.homework[item.assignment] ?? []), item.id])] };
   }
   if (item.kind === "mistake" && solved) next.found = [item.key, ...d.found].slice(0, 300);
-  if (results.length >= d.items.length && d.last !== d.date) {
-    next.streak = d.last === dayBefore(d.date) ? d.streak + 1 : 1;
-    next.last = d.date;
-  }
-  return next;
+  return results.length >= d.items.length ? keepStreak(next, d.date) : next;
 }

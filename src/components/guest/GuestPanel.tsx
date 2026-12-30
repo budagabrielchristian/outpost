@@ -16,7 +16,7 @@ const HIDE_KEY = "outpost.guestPanel.hiddenUntil";
 const ROWS: { label: string; guest: boolean | string }[] = [
   { label: "Play the bots, puzzles and openings", guest: true },
   { label: "Progress saved", guest: "This browser only" },
-  { label: "Game review", guest: "One game" },
+  { label: "Game review and analysis", guest: false },
   { label: "Ask why about any move", guest: false },
   { label: "Rating placement", guest: false },
   { label: "Join a coach: lessons and homework", guest: false },

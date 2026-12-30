@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/shell/Sidebar";
 import { DIVISIONS, type Trophy, type WeekResult } from "@/lib/league-shared";
+import { Showcase, type PublicShowcase } from "@/components/profile/Showcase";
 import { DivisionIcon, TrophyCabinet } from "@/components/league/Trophies";
 
 type PublicProfile = {
@@ -30,9 +32,27 @@ type PublicProfile = {
 
 async function load(username: string): Promise<PublicProfile | null> {
   if (!isSupabaseConfigured || !/^[a-z0-9_]{3,20}$/i.test(username)) return null;
+  await connection(); // a signed-in session reads the clock, so this can't be prerendered
   const supabase = await createClient();
   const { data } = await supabase.rpc("public_profile", { handle: username });
   return (data as PublicProfile | null) ?? null;
+}
+
+type SharedGame = PublicShowcase["games"][number] & { fen: string | null; moves: string };
+
+/** Pinned games and the prettiest one. Null until migration 0014 has been run. */
+async function loadShowcase(username: string): Promise<PublicShowcase | null> {
+  if (!isSupabaseConfigured || !/^[a-z0-9_]{3,20}$/i.test(username)) return null;
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("public_showcase", { handle: username });
+  const s = data as (Omit<PublicShowcase, "games"> & { games: SharedGame[] }) | null;
+  if (!s) return null;
+  return {
+    pretty: s.pretty,
+    openings: s.openings.filter((o) => typeof o === "string"),
+    games: s.games.map(({ fen, moves, ...g }) => ({ ...g, pgn: fen ? `[SetUp "1"]\n[FEN "${fen}"]\n\n${moves}` : moves })),
+  };
 }
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
@@ -49,7 +69,7 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month
 
 async function ProfileContent({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
-  const p = await load(username);
+  const [p, shared] = await Promise.all([load(username), loadShowcase(username)]);
   if (!p) notFound();
 
   const division = p.division ?? 0;
@@ -100,7 +120,9 @@ async function ProfileContent({ params }: { params: Promise<{ username: string }
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:items-start">
+      <Showcase username={p.username} shared={shared} />
+
+      <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:items-start">
         <TrophyCabinet trophies={p.trophies} title="Trophy cabinet" />
         <Card className="p-5">
           <h2 className="font-semibold">League history</h2>

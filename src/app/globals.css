@@ -2,6 +2,8 @@
 
 /* Dark is the default theme; [data-theme="light"] overrides it. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Laptop screens where the side menu needs tighter rows. */
+@custom-variant short (@media (max-height: 800px));
 
 /*
  * The look: a tournament poster. Flat amber, ink and bone; one type family (Archivo),
