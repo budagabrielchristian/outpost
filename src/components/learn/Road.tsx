@@ -190,7 +190,7 @@ function Rail({ learn, now, whole }: { learn: Learn; now: Stop | null; whole: bo
   const [today] = useState(() => dayKey());
   const streak = streakNow(daily, today);
   return (
-    <nav aria-label="Chapters on the road" className={whole ? "sticky top-12 z-20 bg-bg pt-3 pb-3 md:top-0" : "pb-4"}>
+    <nav aria-label="Chapters on the road" className={whole ? "sticky top-12 z-[15] bg-bg pt-3 pb-3 md:top-0" : "pb-4"}>
       {whole && now && (
         <p className="mb-2 flex justify-between gap-4 text-sm font-semibold">
           <span>
@@ -457,7 +457,7 @@ function BackToStop({ id }: { id: string }) {
     return () => io.disconnect();
   }, [id]);
   return (
-    <div className="pointer-events-none sticky bottom-20 z-20 mt-4 flex h-12 justify-center md:bottom-6">
+    <div className="pointer-events-none sticky bottom-20 z-[15] mt-4 flex h-12 justify-center md:bottom-6">
       {away && (
         <button onClick={() => toStop(id, "smooth", true)} className="btn btn-primary pointer-events-auto inline-flex h-12 items-center gap-2 px-5 font-semibold">
           {away === "up" ? <ArrowUp size={18} /> : <ArrowDown size={18} />} Back to your stop
