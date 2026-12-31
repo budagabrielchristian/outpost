@@ -68,6 +68,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.theme === "light" ? "#edeae3" : "#12110f");
   }, [settings.theme]);
 
   useEffect(() => setSoundStyle(settings.soundStyle), [settings.soundStyle]);

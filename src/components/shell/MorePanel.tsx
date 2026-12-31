@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { InstallApp } from "./InstallApp";
 import { isActive, type MoreGroup, type MoreItem } from "./nav";
 
 type Props = {
@@ -37,6 +38,7 @@ export function MorePanel({ id, open, groups, tabOnly, pathname, onClose, panelR
         className="more-panel fixed inset-x-0 top-12 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 overflow-y-auto overscroll-contain bg-surface px-5 pt-6 pb-8 outline-none md:inset-y-0 md:right-auto md:left-60 md:w-[24rem] md:border-r md:border-line md:px-10 md:py-10 md:[@media(max-height:700px)]:py-7 lg:w-[44rem]"
       >
         <div className="mb-8 md:hidden">{children}</div>
+        <InstallApp />
         {/* Two columns: training on the left, people and your own pages on the right. */}
         <div className="gap-x-12 lg:grid lg:grid-cols-2">
           {groups.map((group, g) => (
