@@ -10,6 +10,7 @@ import { leaveCoach, regenerateInviteCode } from "./actions";
 import { CopyCode, JoinCoachForm } from "./forms";
 import { ProfileEditor } from "./ProfileEditor";
 import { CoachPageForm, type CoachPageRow } from "./CoachPageForm";
+import { MyCoachCard } from "./MyCoachCard";
 import { DeleteAccount } from "./DeleteAccount";
 import { LinkedAccounts } from "@/components/online/LinkedAccounts";
 
@@ -57,6 +58,8 @@ async function AccountContent() {
             rating={profile.rating}
           />
         </Card>
+
+        <MyCoachCard ownPicture={viewer.admin} />
 
         <LinkedAccounts />
 

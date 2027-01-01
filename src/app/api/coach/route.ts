@@ -2,49 +2,21 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { askGemini, GeminiError } from "@/lib/gemini";
+import { correction } from "@/lib/coach-check";
+import { assemble, checkDraft, gamePrompt, readDraft, readGame, studyGame } from "@/lib/coach-game";
 
 /**
- * AI coach: explains a reviewed game in plain language using Gemini.
- * The key stays on the server (GEMINI_API_KEY in .env.local).
+ * The coach sums up a reviewed game. The game is replayed here and the engine's numbers pick the moments;
+ * the AI words them, and every part is checked against the board before anyone sees it.
  */
-
-type MoveIn = { n: number; color: "w" | "b"; san: string; cls: string; eval: string; best?: string | null };
-type Body = {
-  white: string;
-  black: string;
-  result: string;
-  opening?: string | null;
-  player: "w" | "b";
-  accuracy: { w: number | null; b: number | null };
-  estimatedRatings?: { w: number | null; b: number | null };
-  moves: MoveIn[];
-};
-
-const pct = (v: unknown) => (typeof v === "number" ? `${v}%` : "too few moves to judge");
-
-function isBody(b: unknown): b is Body {
-  const x = b as Body;
-  return (
-    !!x &&
-    typeof x.white === "string" &&
-    typeof x.black === "string" &&
-    typeof x.result === "string" &&
-    (x.player === "w" || x.player === "b") &&
-    Array.isArray(x.moves) &&
-    x.moves.length <= 400
-  );
-}
-
 export async function POST(request: NextRequest) {
   // When accounts are on, only signed-in users may use the (paid) AI.
-  if (isSupabaseConfigured) {
-    const supabase = await createClient();
+  const supabase = isSupabaseConfigured ? await createClient() : null;
+  if (supabase) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Sign in to use the AI coach." }, { status: 401 });
-    const { error: limit } = await supabase.rpc("use_ai", { kind: "review" });
-    if (limit) return NextResponse.json({ error: limit.message }, { status: 429 });
+    if (!user) return NextResponse.json({ error: "Sign in to use the coach." }, { status: 401 });
   }
 
   let body: unknown;
@@ -53,56 +25,34 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
-  if (!isBody(body)) return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  const game = readGame(body);
+  const study = game && studyGame(game);
+  if (!study) return NextResponse.json({ error: "The coach couldn't read this game. Reload the page and try again." }, { status: 400 });
 
-  const clip = (s: unknown, n: number) => String(s ?? "").slice(0, n);
-  const side = body.player === "w" ? "White" : "Black";
-  const moveLines = body.moves
-    .map((m) => {
-      const num = `${m.n}${m.color === "w" ? "." : "..."}`;
-      const best = m.best && m.best !== m.san && m.cls !== "book" && m.cls !== "best" ? ` (engine preferred ${clip(m.best, 10)})` : "";
-      return `${num} ${clip(m.san, 10)} [${clip(m.cls, 12)}, eval ${clip(m.eval, 8)}]${best}`;
-    })
-    .join("\n");
+  if (supabase) {
+    const { error: limit } = await supabase.rpc("use_ai", { kind: "review" });
+    if (limit) return NextResponse.json({ error: limit.message }, { status: 429 });
+  }
 
-  const prompt = `You are a warm, encouraging chess coach reviewing a student's game. The student played ${side}.
-
-Game: ${clip(body.white, 60)} (White) vs ${clip(body.black, 60)} (Black), result ${clip(body.result, 10)}.
-Opening: ${clip(body.opening ?? "unknown", 120)}.
-Engine accuracy (undecided moves only): White ${pct(body.accuracy?.w)}, Black ${pct(body.accuracy?.b)}.${estimateLine(body.estimatedRatings)}
-
-Moves with engine classification and evaluation (positive = White better):
-${moveLines}
-
-Write a review in Markdown for the student, in English:
-## Summary
-2–3 sentences on how the game went.
-## Opening
-What the student did well or should change in the opening.
-## Key moments
-The 3–5 most important moments (biggest mistakes, missed chances, and good moves). For each: the move number and move, what happened, and what the better idea was in words, not just engine notation.
-## What to practice
-3 concrete, actionable training tips based on this game.
-
-Be specific to this game. Keep it under 450 words. Don't invent moves that aren't listed.`;
-
+  const prompt = gamePrompt(study);
+  const attempt = async (extra: string, temperature: number) => {
+    const text = await askGemini(prompt + extra, { json: true, temperature });
+    const draft = readDraft(text, study);
+    const problems = checkDraft(draft, study);
+    return { text, draft, problems, wrong: [...problems.summary, ...problems.opening, ...problems.moments.flat(), ...problems.practice] };
+  };
   try {
-    const text = await askGemini(prompt);
-    return NextResponse.json({ markdown: text });
+    const drafts = [await attempt("", 0.4)];
+    if (drafts[0].wrong.length) {
+      console.warn("coach: summary failed the check", drafts[0].wrong);
+      const again = await attempt(correction(drafts[0].text, drafts[0].wrong), 0.1).catch(() => null);
+      if (again) drafts.push(again);
+    }
+    const { markdown, replaced } = assemble(study, drafts);
+    if (replaced) console.warn(`coach: ${replaced} part(s) came straight from the engine`);
+    return NextResponse.json({ markdown });
   } catch (e) {
     const err = e instanceof GeminiError ? e : new GeminiError("Something went wrong.", 500);
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
-}
-
-/** Untrusted numbers from the browser: keep only whole ratings in range. */
-function estimateLine(e: Body["estimatedRatings"]) {
-  const n = (v: unknown) => {
-    const x = Number(v);
-    return Number.isFinite(x) && x >= 100 && x <= 3500 ? Math.round(x) : null;
-  };
-  const w = n(e?.w);
-  const b = n(e?.b);
-  if (w === null && b === null) return "";
-  return `\nEstimated playing strength in this game (rough, from one game): White ~${w ?? "?"}, Black ~${b ?? "?"}.`;
 }

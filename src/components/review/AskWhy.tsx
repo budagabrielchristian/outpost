@@ -6,6 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
 import { buttonClass } from "@/components/ui";
 import { MAX_QUESTION, movesMentioned, type AskBody, type AskLine } from "@/lib/ask";
+import { useMyCoach } from "@/lib/my-coach";
+import { Avatar } from "@/components/shell/Sidebar";
 import { useSession } from "@/lib/data/session";
 import { getEngine, lineScore } from "@/lib/engine/engine";
 import type { MoveClass, ReviewSummary } from "@/lib/engine/review";
@@ -57,6 +59,7 @@ async function lineAfter(fen: string, uci: string): Promise<AskLine | null> {
 export function AskWhy(props: Props) {
   const { gameId, ply, before, after, review } = props;
   const { supabase, userId, profile } = useSession();
+  const { coach } = useMyCoach();
   const [asked, setAsked] = useState<Asked[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<{ ply: number; question: string } | null>(null);
@@ -156,6 +159,11 @@ export function AskWhy(props: Props) {
                 {a.question}
               </p>
               <div className="mt-2 pl-3.5">
+                {a.mine && (
+                  <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold">
+                    <Avatar name={coach.name} src={coach.picture} size={24} /> {coach.name}
+                  </p>
+                )}
                 <Markdown text={a.answer} />
               </div>
             </div>
@@ -199,7 +207,7 @@ export function AskWhy(props: Props) {
       </form>
       {error?.ply === ply && <p className="mt-2 text-sm text-danger">{error.text}</p>}
       <p className="mt-2 text-xs text-muted">
-        Answers are written by AI and can be wrong.
+        Moves and threats are checked by the engine. The wording is by AI and can still be off.
         {student && (profile?.coach_id ? " Your coach sees your questions and the answers." : " If you join a coach, they will see your questions and the answers.")}
       </p>
     </div>

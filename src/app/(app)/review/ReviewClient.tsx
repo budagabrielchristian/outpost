@@ -20,7 +20,6 @@ import {
   Download,
   FileDown,
   GitBranch,
-  GraduationCap,
   Microscope,
   RefreshCcw,
   Sparkles,
@@ -35,29 +34,23 @@ import { EngineLines, useEngineLines } from "@/components/review/EngineLines";
 import { MoveList } from "@/components/board/MoveList";
 import { ClassIcon, EvalBar, EvalGraph } from "@/components/review/EvalViz";
 import { Markdown } from "@/components/Markdown";
+import { Avatar } from "@/components/shell/Sidebar";
 import { Button, Card, PageHeader, buttonClass } from "@/components/ui";
-import { toPlayed, useGame, type PlayedMove } from "@/lib/chess/useGame";
+import { useBranches } from "@/lib/chess/useBranches";
+import { useGame } from "@/lib/chess/useGame";
 import { CLASS_META, CLASS_ORDER, classCounts, estimateRatings, reviewGame, savedReview, type ReviewSummary } from "@/lib/engine/review";
 import { formatScore, lineScore } from "@/lib/engine/engine";
-import { playSound } from "@/lib/sounds";
 import { OnlineGames } from "@/components/online/OnlineGames";
 import { useGames, type SavedGame } from "@/lib/data/games";
 import { useSession } from "@/lib/data/session";
 import { useAddXp, XP } from "@/lib/data/progress";
+import { useMyCoach } from "@/lib/my-coach";
 import { useSettings } from "@/lib/settings";
 import { exportReviewDocx } from "@/lib/export-docx";
 import { cleanPgn, downloadPgn, joinPgns, pgnFileName } from "@/lib/pgn-export";
 
-/** A line the player tries out from a position in the game. */
 /** chess.js fills missing player names with "?". */
 const named = (n?: string) => (n && n !== "?" ? n : undefined);
-
-type Variation = {
-  startFen: string;
-  fromPly: number;
-  moves: PlayedMove[];
-  ply: number;
-};
 
 type Loaded = {
   id?: string;
@@ -97,7 +90,11 @@ export function ReviewClient() {
   const [flipped, setFlipped] = useState(false);
   const game = useGame();
   const runToken = useRef(0);
-  const [vari, setVari] = useState<Variation | null>(null);
+  // Lines the player tries out sit next to the game, which itself never changes.
+  const side = useBranches(game);
+  const vari = side.active;
+  const { coach: myCoach } = useMyCoach();
+  const { clear: clearLines, back: backToGame } = side;
   const [engineOn, setEngineOn] = useState(false);
 
   // Load the game: this browser first, then Supabase (own games on another device, or a coach viewing a student).
@@ -146,15 +143,15 @@ export function ReviewClient() {
     setFlipped(loaded.player === "b");
     setReview(savedReview(loaded.review, loaded.pgn));
     setCoach({ loading: false });
-    setVari(null);
-  }, [loaded, loadPgn, goTo, openAt]);
+    clearLines();
+  }, [loaded, loadPgn, goTo, openAt, clearLines]);
 
   /** Leave this game for the list of games. */
   const backToGames = () => {
     setLoaded(null);
     setReview(null);
     setNotFound(false);
-    setVari(null);
+    clearLines();
     runToken.current++;
     setProgress(null);
     router.push("/review");
@@ -162,36 +159,10 @@ export function ReviewClient() {
 
   /* ───────────── trying out moves ───────────── */
 
-  const shownFen = vari ? (vari.ply === 0 ? vari.startFen : vari.moves[vari.ply - 1].fen) : game.fen;
+  const shownFen = side.fen;
   const lines = useEngineLines(shownFen, engineOn || !!vari);
 
-  const tryMove = (m: BoardMove) => {
-    const chess = new Chess(shownFen);
-    let played;
-    try {
-      played = chess.move({
-        from: m.from,
-        to: m.to,
-        promotion: m.promotion ?? "q",
-      });
-    } catch {
-      return;
-    }
-    const pm = toPlayed(played, chess);
-    if (settings.sound) playSound(pm.sound, settings.volume);
-    if (!vari) {
-      // The move the game continued with: just step forward in the game.
-      if (game.moves[game.ply]?.san === pm.san) return game.goTo(game.ply + 1);
-      setVari({ startFen: game.fen, fromPly: game.ply, moves: [pm], ply: 1 });
-      return;
-    }
-    setVari((v) => {
-      if (!v) return v;
-      if (v.moves[v.ply]?.san === pm.san) return { ...v, ply: v.ply + 1 };
-      return { ...v, moves: [...v.moves.slice(0, v.ply), pm], ply: v.ply + 1 };
-    });
-  };
-  const variGo = (p: number) => setVari((v) => (v ? { ...v, ply: Math.max(0, Math.min(v.moves.length, p)) } : v));
+  const tryMove = (m: BoardMove) => side.move(m);
 
   const runReview = useCallback(async () => {
     if (!game.moves.length) return;
@@ -224,29 +195,26 @@ export function ReviewClient() {
     void runReview();
   }, [userId, loaded, review, game.moves.length, progress, runReview]);
 
-  const auto = useAutoplay(vari ? vari.ply : game.ply, vari ? vari.moves.length : game.moves.length, vari ? variGo : game.goTo);
+  const auto = useAutoplay(side.ply, side.length, side.go);
 
   /* keyboard */
-  const { ply } = game;
-  const variPly = vari?.ply ?? null;
-  const inVari = variPly !== null;
+  const { go, ply: shownPly } = side;
+  const inLine = !!vari;
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const go = (p: number) => (inVari ? setVari((v) => (v ? { ...v, ply: Math.max(0, Math.min(v.moves.length, p)) } : v)) : goTo(p));
-      const at = inVari ? variPly! : ply;
-      if (e.key === "ArrowLeft") go(at - 1);
-      else if (e.key === "ArrowRight") go(at + 1);
+      if (e.key === "ArrowLeft") go(shownPly - 1);
+      else if (e.key === "ArrowRight") go(shownPly + 1);
       else if (e.key === "Home") go(0);
       else if (e.key === "End") go(Number.MAX_SAFE_INTEGER);
-      else if (e.key === "Escape" && inVari) setVari(null);
+      else if (e.key === "Escape" && inLine) backToGame();
       else if (e.key.toLowerCase() === "f") setFlipped((f) => !f);
       else return;
       e.preventDefault();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goTo, ply, inVari, variPly]);
+  }, [go, shownPly, inLine, backToGame]);
 
   const headers = game.headers;
   const white = named(headers.White) ?? "White";
@@ -283,27 +251,20 @@ export function ReviewClient() {
   async function askCoach() {
     if (!review) return;
     setCoach({ loading: true });
-    const moves = game.moves.map((m, i) => ({
-      n: game.startMoveNumber + Math.floor((i + (game.startsWithBlack ? 1 : 0)) / 2),
-      color: m.color,
-      san: m.san,
-      cls: review.classes[i],
-      eval: formatScore(review.evals[i + 1]),
-      best: review.bestSan[i],
-    }));
     try {
       const res = await fetch("/api/coach", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          white,
-          black,
-          result,
+          startFen: game.startFen,
+          sans: game.moves.map((m) => m.san),
+          evals: review.evals,
+          best: review.best,
+          book: review.classes.filter((c) => c === "book").length,
           opening: review.opening ? `${review.opening.eco} ${review.opening.name}` : null,
+          result,
           player: loaded?.player ?? "w",
           accuracy: review.accuracy,
-          estimatedRatings: estimates,
-          moves,
         }),
       });
       const data = await res.json();
@@ -381,17 +342,7 @@ export function ReviewClient() {
         },
       ]
     : [];
-  const variStart = vari
-    ? {
-        n: Number(vari.startFen.split(" ")[5] ?? 1) || 1,
-        black: vari.startFen.split(" ")[1] === "b",
-      }
-    : null;
-  const shownLast: [Square, Square] | null = vari
-    ? vari.ply > 0
-      ? [vari.moves[vari.ply - 1].from, vari.moves[vari.ply - 1].to]
-      : game.lastMove
-    : game.lastMove;
+  const shownLast = side.lastMove;
   const analysisPgn = (() => {
     try {
       const c = new Chess(game.startFen);
@@ -501,12 +452,12 @@ export function ReviewClient() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden border-b border-line bg-accent/[0.06]"
+              className="shrink-0 overflow-hidden border-b border-line bg-accent/[0.06]"
             >
               <div className="flex items-center gap-2 px-4 py-2.5 text-sm">
                 <GitBranch size={15} className="shrink-0 text-accent" />
-                <span className="min-w-0 flex-1 truncate">Trying a line from move {Math.floor(vari.fromPly / 2) + game.startMoveNumber}</span>
-                <button onClick={() => setVari(null)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-accent hover:bg-accent/10">
+                <span className="min-w-0 flex-1 truncate">Your line from move {Math.floor((vari.fromPly + (game.startsWithBlack ? 1 : 0)) / 2) + game.startMoveNumber}</span>
+                <button onClick={backToGame} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-accent hover:bg-accent/10">
                   <X size={13} /> Back to the game
                 </button>
               </div>
@@ -632,41 +583,41 @@ export function ReviewClient() {
         )}
 
         <div className="flex min-h-[160px] flex-1 flex-col lg:min-h-[140px]">
-          {vari && variStart ? (
-            <MoveList moves={vari.moves} ply={vari.ply} startMoveNumber={variStart.n} startsWithBlack={variStart.black} onSelect={variGo} />
-          ) : (
-            <MoveList
-              moves={game.moves}
-              ply={game.ply}
-              startMoveNumber={game.startMoveNumber}
-              startsWithBlack={game.startsWithBlack}
-              onSelect={game.goTo}
-              decorate={(p) => (review ? <ClassIcon cls={review.classes[p - 1]} size={13} /> : null)}
-            />
-          )}
+          <MoveList
+            moves={game.moves}
+            ply={game.ply}
+            startMoveNumber={game.startMoveNumber}
+            startsWithBlack={game.startsWithBlack}
+            onSelect={side.goMain}
+            decorate={(p) => (review ? <ClassIcon cls={review.classes[p - 1]} size={13} /> : null)}
+            branches={side.branches}
+            at={side.at}
+            onBranch={side.goBranch}
+            onRemoveBranch={side.remove}
+          />
         </div>
         {!vari && <p className="border-t border-line px-4 py-1.5 text-center text-[11px] text-faint">Move a piece to try your own line with the engine.</p>}
 
         <div className="grid grid-cols-5 gap-1 border-t border-line p-2">
-          <Nav onClick={() => (vari ? variGo(0) : game.goTo(0))} disabled={vari ? vari.ply === 0 : game.ply === 0} label="First">
+          <Nav onClick={() => side.go(0)} disabled={side.atStart} label="First">
             <ChevronFirst size={18} />
           </Nav>
-          <Nav onClick={() => (vari ? variGo(vari.ply - 1) : game.goTo(game.ply - 1))} disabled={vari ? vari.ply === 0 : game.ply === 0} label="Previous">
+          <Nav onClick={() => side.go(side.ply - 1)} disabled={side.atStart} label="Previous">
             <ChevronLeft size={18} />
           </Nav>
           <Nav onClick={auto.toggle} disabled={!game.moves.length} label={auto.playing ? "Pause" : "Play the game"}>
             {auto.playing ? <Pause size={18} className="text-accent" /> : <Play size={18} />}
           </Nav>
           <Nav
-            onClick={() => (vari ? variGo(vari.ply + 1) : game.goTo(game.ply + 1))}
-            disabled={vari ? vari.ply === vari.moves.length : game.atEnd}
+            onClick={() => side.go(side.ply + 1)}
+            disabled={side.atEnd}
             label="Next"
           >
             <ChevronRight size={18} />
           </Nav>
           <Nav
-            onClick={() => (vari ? variGo(vari.moves.length) : game.goTo(game.moves.length))}
-            disabled={vari ? vari.ply === vari.moves.length : game.atEnd}
+            onClick={() => side.go(side.length)}
+            disabled={side.atEnd}
             label="Last"
           >
             <ChevronLast size={18} />
@@ -677,9 +628,16 @@ export function ReviewClient() {
           <div className="border-t border-line p-3">
             {coach.text ? (
               <div className="max-h-[50vh] overflow-y-auto rounded-lg bg-surface-2 p-4">
-                <p className="mb-3 flex items-center gap-2 text-xs font-medium text-accent">
-                  <GraduationCap size={14} /> AI coach
-                </p>
+                <div className="mb-4 flex items-center gap-3">
+                  <Avatar name={myCoach.name} src={myCoach.picture} size={40} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{myCoach.name}</p>
+                    <p className="text-xs text-muted">AI coach, checked by Stockfish</p>
+                  </div>
+                  <Link href="/account#my-coach" className="text-xs text-accent hover:underline">
+                    Change
+                  </Link>
+                </div>
                 <Markdown text={coach.text} />
               </div>
             ) : (

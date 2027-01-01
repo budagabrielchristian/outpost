@@ -109,6 +109,11 @@ export function useGame(initialFen: string = DEFAULT_POSITION) {
     });
   }, []);
 
+  /** Put these moves after the first `fromPly` moves, in place of what followed. */
+  const graft = useCallback((fromPly: number, moves: PlayedMove[], ply: number) => {
+    setState((s) => ({ ...s, moves: [...s.moves.slice(0, fromPly), ...moves], ply: fromPly + ply }));
+  }, []);
+
   /** Start over from a position, optionally with PGN headers. */
   const restart = useCallback((startFen: string = DEFAULT_POSITION, headers: Record<string, string> = {}) => {
     setState({ startFen, moves: [], ply: 0, headers });
@@ -202,6 +207,7 @@ export function useGame(initialFen: string = DEFAULT_POSITION) {
     loadFen,
     reset,
     takeback,
+    graft,
     restart,
   };
 }

@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { serverSecret } from "@/lib/server-secret";
 import { askGemini, GeminiError } from "@/lib/gemini";
 import { MAX_QUESTION, type AskBody } from "@/lib/ask";
-import { askPrompt, readMove } from "@/lib/ask-prompt";
+import { askPrompt, engineAnswer, readMove } from "@/lib/ask-prompt";
+import { correction, findProblems } from "@/lib/coach-check";
 
 /**
  * "Ask why": answers a player's question about one move of a reviewed game.
@@ -54,7 +55,16 @@ export async function POST(request: NextRequest) {
   const prompt = askPrompt(b, question, asked, (past ?? []).reverse());
 
   try {
-    const answer = (await askGemini(prompt, { temperature: 0.3, patience: 9_000 })).trim();
+    // Every claim is tested against the board. One second try, then the engine speaks for itself.
+    let answer = (await askGemini(prompt, { temperature: 0.3, patience: 9_000 })).trim();
+    let problems = findProblems(answer, asked.known);
+    if (problems.length) {
+      console.warn("ask: answer failed the check", move, problems);
+      const again = await askGemini(prompt + correction(answer, problems), { temperature: 0.1, patience: 9_000 }).catch(() => "");
+      problems = findProblems(again, asked.known);
+      answer = problems.length ? engineAnswer(b, question, asked) : again.trim();
+      if (problems.length) console.warn("ask: second try failed too", move, problems);
+    }
     const { error } = await supabase.rpc("srv_save_question", {
       game: typeof b.gameId === "string" && UUID.test(b.gameId) ? b.gameId : null,
       ply: b.ply,

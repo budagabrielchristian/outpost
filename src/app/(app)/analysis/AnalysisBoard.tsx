@@ -4,24 +4,28 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Square } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Check, FileUp, RefreshCcw, RotateCcw, Cpu, Pause, Play } from "lucide-react";
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Check, FileUp, GitBranch, RefreshCcw, RotateCcw, Cpu, Pause, Play, X } from "lucide-react";
 import { EvalBar } from "@/components/review/EvalViz";
 import { EngineLines, useEngineLines } from "@/components/review/EngineLines";
 import { lineScore } from "@/lib/engine/engine";
-import { Board, type Arrow, type Orientation } from "@/components/board/Board";
+import { Board, type Arrow, type BoardMove, type Orientation } from "@/components/board/Board";
 import { MoveList } from "@/components/board/MoveList";
 import { useAutoplay } from "@/lib/chess/useAutoplay";
-import { useGame } from "@/lib/chess/useGame";
+import { useBranches } from "@/lib/chess/useBranches";
+import { gameStatus, useGame } from "@/lib/chess/useGame";
 import { Button, Card } from "@/components/ui";
 import { useGames } from "@/lib/data/games";
 
 export function AnalysisBoard() {
   const game = useGame();
+  const side = useBranches(game);
+  /** At the end the game simply goes on; anywhere else a new move opens a side line. */
+  const play = (m: BoardMove) => side.move(m, { extend: true });
   const [orientation, setOrientation] = useState<Orientation>("white");
   const [importOpen, setImportOpen] = useState(false);
   const [copied, setCopied] = useState<"fen" | "pgn" | null>(null);
   const [engineOn, setEngineOn] = useState(false);
-  const lines = useEngineLines(game.fen, engineOn);
+  const lines = useEngineLines(side.fen, engineOn);
   const params = useSearchParams();
   const loadedParam = useRef(false);
   const { loadFen, loadPgn } = game;
@@ -44,8 +48,9 @@ export function AnalysisBoard() {
       ]
     : [];
 
-  const { goTo, ply } = game;
-  const auto = useAutoplay(ply, game.moves.length, goTo);
+  const { go: goTo, ply, back } = side;
+  const inLine = !!side.active;
+  const auto = useAutoplay(ply, side.length, goTo);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -53,20 +58,30 @@ export function AnalysisBoard() {
       else if (e.key === "ArrowRight") goTo(ply + 1);
       else if (e.key === "Home" || e.key === "ArrowUp") goTo(0);
       else if (e.key === "End" || e.key === "ArrowDown") goTo(Number.MAX_SAFE_INTEGER);
+      else if (e.key === "Escape" && inLine) back();
       else if (e.key.toLowerCase() === "f") setOrientation((o) => (o === "white" ? "black" : "white"));
       else return;
       e.preventDefault();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goTo, ply]);
+  }, [goTo, ply, inLine, back]);
 
   async function copy(kind: "fen" | "pgn") {
-    await navigator.clipboard.writeText(kind === "fen" ? game.fen : game.pgn);
+    await navigator.clipboard.writeText(kind === "fen" ? side.fen : game.pgn);
     setCopied(kind);
     setTimeout(() => setCopied(null), 1400);
   }
 
+  /** Turns the side line into the game from there on. */
+  function keepLine() {
+    const line = side.active;
+    if (!line) return;
+    game.graft(line.fromPly, line.moves, line.ply);
+    side.clear();
+  }
+
+  const turn = side.fen.split(" ")[1];
   const white = game.headers.White;
   const black = game.headers.Black;
 
@@ -78,7 +93,7 @@ export function AnalysisBoard() {
         <div className="flex gap-2.5">
           {engineOn && <EvalBar score={score} flipped={orientation === "black"} />}
           <div className="min-w-0 flex-1">
-            <Board fen={game.fen} orientation={orientation} lastMove={game.lastMove} onMove={game.move} shapes={best} />
+            <Board fen={side.fen} orientation={orientation} lastMove={side.lastMove} onMove={play} shapes={best} />
           </div>
         </div>
         {white && <PlayerTag name={orientation === "white" ? white : black} elo={orientation === "white" ? game.headers.WhiteElo : game.headers.BlackElo} />}
@@ -89,7 +104,7 @@ export function AnalysisBoard() {
         <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
           <div>
             <h1 className="text-[15px]">Analysis board</h1>
-            <p className="text-xs text-muted">{game.status ?? (game.turn === "w" ? "White to move" : "Black to move")}</p>
+            <p className="text-xs text-muted">{gameStatus(side.fen) ?? (turn === "w" ? "White to move" : "Black to move")}</p>
           </div>
           <div className="flex gap-1">
             <IconButton label="Engine" onClick={() => setEngineOn((v) => !v)} active={engineOn}>
@@ -101,7 +116,10 @@ export function AnalysisBoard() {
             <IconButton label="Flip board (F)" onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}>
               <RefreshCcw size={16} />
             </IconButton>
-            <IconButton label="New board" onClick={game.reset}>
+            <IconButton label="New board" onClick={() => {
+                side.clear();
+                game.reset();
+              }}>
               <RotateCcw size={16} />
             </IconButton>
           </div>
@@ -118,11 +136,16 @@ export function AnalysisBoard() {
             >
               <ImportForm
                 onPick={(pgn) => {
-                  if (game.loadPgn(pgn)) setImportOpen(false);
+                  if (!game.loadPgn(pgn)) return;
+                  side.clear();
+                  setImportOpen(false);
                 }}
                 onImport={(text) => {
                   const ok = text.includes("/") && !text.includes("[") && !/\d\./.test(text) ? game.loadFen(text) : game.loadPgn(text);
-                  if (ok) setImportOpen(false);
+                  if (ok) {
+                    side.clear();
+                    setImportOpen(false);
+                  }
                   return ok;
                 }}
               />
@@ -130,13 +153,26 @@ export function AnalysisBoard() {
           )}
         </AnimatePresence>
 
+        {side.active && (
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b border-line bg-accent/[0.06] px-4 py-2 text-sm">
+            <GitBranch size={15} className="mr-1 shrink-0 text-accent" />
+            <span className="mr-auto">Your line</span>
+            <button onClick={keepLine} className="rounded-md px-2 py-1 text-xs text-muted hover:bg-surface-3 hover:text-text">
+              Make it the main line
+            </button>
+            <button onClick={back} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-accent hover:bg-accent/10">
+              <X size={13} /> Back to the game
+            </button>
+          </div>
+        )}
+
         {engineOn && (
           <div className="border-b border-line">
             <EngineLines
-              fen={game.fen}
+              fen={side.fen}
               lines={lines}
               onPlay={(u) =>
-                game.move({
+                play({
                   from: u.slice(0, 2) as Square,
                   to: u.slice(2, 4) as Square,
                   promotion: (u[4] as "q") || undefined,
@@ -147,23 +183,23 @@ export function AnalysisBoard() {
         )}
 
         <div className="flex min-h-[220px] flex-1 flex-col lg:min-h-0">
-          <MoveList moves={game.moves} ply={game.ply} startMoveNumber={game.startMoveNumber} startsWithBlack={game.startsWithBlack} onSelect={game.goTo} />
+          <MoveList moves={game.moves} ply={game.ply} startMoveNumber={game.startMoveNumber} startsWithBlack={game.startsWithBlack} onSelect={side.goMain} branches={side.branches} at={side.at} onBranch={side.goBranch} onRemoveBranch={side.remove} />
         </div>
 
         <div className="grid grid-cols-5 gap-1 border-t border-line p-2">
-          <NavButton label="First move (Home)" onClick={() => game.goTo(0)} disabled={game.ply === 0}>
+          <NavButton label="First move (Home)" onClick={() => side.go(0)} disabled={side.atStart}>
             <ChevronFirst size={18} />
           </NavButton>
-          <NavButton label="Previous (←)" onClick={() => game.goTo(game.ply - 1)} disabled={game.ply === 0}>
+          <NavButton label="Previous (←)" onClick={() => side.go(side.ply - 1)} disabled={side.atStart}>
             <ChevronLeft size={18} />
           </NavButton>
           <NavButton label={auto.playing ? "Pause" : "Play the game"} onClick={auto.toggle} disabled={!game.moves.length}>
             {auto.playing ? <Pause size={18} className="text-accent" /> : <Play size={18} />}
           </NavButton>
-          <NavButton label="Next (→)" onClick={() => game.goTo(game.ply + 1)} disabled={game.ply === game.moves.length}>
+          <NavButton label="Next (→)" onClick={() => side.go(side.ply + 1)} disabled={side.atEnd}>
             <ChevronRight size={18} />
           </NavButton>
-          <NavButton label="Last move (End)" onClick={() => game.goTo(game.moves.length)} disabled={game.ply === game.moves.length}>
+          <NavButton label="Last move (End)" onClick={() => side.go(side.length)} disabled={side.atEnd}>
             <ChevronLast size={18} />
           </NavButton>
         </div>

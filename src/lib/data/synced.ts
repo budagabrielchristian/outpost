@@ -166,7 +166,7 @@ export function useSynced<T>(key: string, initial: T) {
 }
 
 /** Everything useSynced stores. Games and XP have their own tables and are handled elsewhere. */
-export const SYNCED_KEYS = ["ratings", "puzzleStats", "repertoires", "srs", "linkedAccounts", "onboarding", "botLeague", "lessonChecks", "daily", "openingLessons", "showcase", "learn"] as const;
+export const SYNCED_KEYS = ["ratings", "puzzleStats", "repertoires", "srs", "linkedAccounts", "onboarding", "botLeague", "lessonChecks", "daily", "openingLessons", "showcase", "learn", "myCoach"] as const;
 
 /**
  * One pass after sign-in: copies this browser's progress to the account, so nothing waits on

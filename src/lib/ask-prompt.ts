@@ -1,12 +1,13 @@
 import { Chess, type Move, type Square } from "chess.js";
 import type { AskBody, AskLine } from "@/lib/ask";
+import { emptyKnown, learnLine, learnScore, plain, VALUE, type Known } from "@/lib/coach-check";
 
 /** Turns a question about a move into a prompt built only from checked facts. */
 
 const NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" } as const;
 
 /** Where every piece stands, in words: the AI reads this more reliably than a FEN. */
-function pieces(c: Chess) {
+export function pieces(c: Chess) {
   const side = (color: "w" | "b") =>
     c
       .board()
@@ -16,10 +17,8 @@ function pieces(c: Chess) {
   return `White: ${side("w")}.\nBlack: ${side("b")}.`;
 }
 
-const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 } as const;
-
 /** What a move does, in words: "Nxb5 (knight c3 takes pawn b5)". */
-function told(m: Move) {
+export function told(m: Move) {
   const bits = [
     m.isKingsideCastle() || m.isQueensideCastle() ? "castles" : "",
     m.isEnPassant() ? "takes pawn en passant" : m.captured ? `${NAME[m.piece]} ${m.from} takes ${NAME[m.captured]} ${m.to}` : "",
@@ -30,7 +29,7 @@ function told(m: Move) {
 }
 
 /** Attacks on every piece, worked out here so the AI doesn't have to guess them. */
-function attacks(c: Chess) {
+export function attacks(c: Chess) {
   const out: string[] = [];
   for (const p of c.board().flat()) {
     if (!p || p.type === "k") continue;
@@ -64,7 +63,7 @@ function sanLine(fen: string, uci: string[]) {
   return `${out.join(" ")}. Over these moves ${count}`;
 }
 
-const score = (v: unknown) => {
+export const score = (v: unknown) => {
   if (typeof v !== "number" || !Number.isFinite(v)) return "unknown";
   if (Math.abs(v) >= 9000) return `${v > 0 ? "White" : "Black"} mates in ${Math.max(1, Math.round(10000 - Math.abs(v)))}`;
   return `${v > 0 ? "+" : ""}${(v / 100).toFixed(1)}`;
@@ -93,22 +92,47 @@ export function readMove(b: AskBody) {
     return null;
   }
 
+  // What the answer may rely on, for the check afterwards (coach-check.ts).
+  const known: Known = emptyKnown(b.player === "b" ? "b" : "w");
+  learnLine(known, b.startFen, b.sans.slice(0, b.ply).map(String));
+  const firstMoves = new Map(known.moves);
+  known.positions = [before, after.fen()];
+  known.gain = 0;
+  known.mate = after.isCheckmate();
+  known.check = after.isCheck();
+  known.moves = firstMoves;
+  learnScore(known, b.evalBefore);
+  learnScore(known, b.evalAfter);
+  const sign = mover === "White" ? 1 : -1;
+  const playedSan = after.history().at(-1) ?? "";
+  known.good.add(plain(playedSan));
+
   const facts: string[] = [];
   const add = (label: string, fen: string, line: unknown) => {
     if (!isLine(line)) return;
+    const first = learnLine(known, fen, line.uci.slice(0, 8)).moves[0];
+    if (!first) return;
+    learnScore(known, line.score);
+    if (line === b.best || line === b.reply) known.best.add(plain(first.san));
+    if (line === b.best || line === b.reply || sign * line.score >= sign * (b.evalAfter ?? 0)) known.good.add(plain(first.san));
     const text = sanLine(fen, line.uci);
     if (text) facts.push(`- ${label}: ${text} (evaluation ${score(line.score)})`);
   };
   add("Best line instead of the move played", before, b.best);
   add("What follows the move played, with best play", after.fen(), b.reply);
   for (const idea of Array.isArray(b.ideas) ? b.ideas.slice(0, 2) : []) add("A move the student mentions", before, idea);
-  return { before, after, move, mover, facts };
+  // A capture that is the move itself counts as material too.
+  known.gain = Math.max(known.gain, learnLine(emptyKnown(known.player), before, [playedSan]).net * sign);
+  if (isLine(b.reply)) known.gain = Math.max(known.gain, Math.abs(learnLine(emptyKnown(known.player), before, [playedSan, ...b.reply.uci.slice(0, 7)]).net));
+  return { before, after, move, mover, facts, known };
 }
+
+const isRomanian = (q: string) => /[ăâîșşțţ]|\b(de ce|nu|este|cum|mutare|mutarea|pot|puteam|calul|dama|nebunul|turnul|pionul)\b/i.test(q);
 
 export function askPrompt(b: AskBody, question: string, m: NonNullable<ReturnType<typeof readMove>>, past: { question: string; answer: string }[]) {
   const { before, after, move, mover, facts } = m;
   const history = past.map((q) => `Student: ${q.question}\nYou: ${q.answer}`);
-  const romanian = /[ăâîșşțţ]|\b(de ce|nu|este|cum|mutare|mutarea|pot|puteam|calul|dama|nebunul|turnul|pionul)\b/i.test(question);
+  const romanian = isRomanian(question);
   const player = b.player === "b" ? "Black" : "White";
 
   return `You are a patient chess coach. A student is going through their reviewed game and asks about one move.
@@ -138,6 +162,7 @@ How to answer:
 - First sentence: the direct answer. Then the reason, in ideas a club player understands (what is attacked, what is left undefended, what the move allows).
 - At most 110 words, in plain sentences. No headings.
 - Every attack, defender, capture or threat you mention must be in the lists above. Never state any other. Don't call a piece pinned, trapped or undefended unless the lists show it.
+- Name only moves from the lines above, with their own move numbers.
 - Say that a side wins material only if the count at the end of the line says that side takes more. If the side that ends up better took less, it is a sacrifice for an attack: say so.
 - A higher evaluation is better for White and worse for Black. Mention at most one evaluation, and prefer saying who is better and why.
 - If the student's idea is a line above, judge it by that line. If the facts don't settle the question, say what they do show and suggest trying the move on the board.
@@ -145,4 +170,34 @@ How to answer:
 - If the question isn't about chess, say in one sentence that you can only help with the game, and stop there.
 
 Write the whole answer in the same language as the question.`;
+}
+
+/** The answer without any AI: what the engine says about the move, in fixed sentences. */
+export function engineAnswer(b: AskBody, question: string, m: NonNullable<ReturnType<typeof readMove>>) {
+  const ro = isRomanian(question);
+  const first = (fen: string, line: unknown) => (isLine(line) ? learnLine(emptyKnown("w"), fen, line.uci.slice(0, 1)).moves[0]?.san : undefined);
+  const best = first(m.before, b.best);
+  const reply = first(m.after.fen(), b.reply);
+  const played = m.after.history().at(-1) ?? "";
+  const was = score(b.evalBefore);
+  const now = score(b.evalAfter);
+  if (ro)
+    return [
+      "Direct de la motor:",
+      best && plain(best) === plain(played) ? `${m.move} este prima alegere a motorului.` : best ? `În loc de ${m.move}, motorul prefera ${best}.` : `Mutarea a fost ${m.move}.`,
+      reply ? `Cel mai bun răspuns la ea este ${reply}.` : "",
+      `Evaluarea: ${was} înainte, ${now} după (plus înseamnă că albul stă mai bine).`,
+      "Joacă liniile pe tablă ca să vezi ideea.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  return [
+    "Straight from the engine:",
+    best && plain(best) === plain(played) ? `${m.move} is the engine's first choice.` : best ? `instead of ${m.move}, the engine preferred ${best}.` : `the move was ${m.move}.`,
+    reply ? `The best reply to it is ${reply}.` : "",
+    `Evaluation: ${was} before, ${now} after (plus means White is better).`,
+    "Play the lines on the board to see the idea.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
